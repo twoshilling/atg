@@ -221,6 +221,12 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .feel{display:flex;gap:6px;align-items:center;width:100%;padding-left:46px}
 .fb{height:34px;padding:0 14px;border-radius:17px;border:none;background:#2E2740;color:var(--soft);font-size:13px;font-weight:600;flex-shrink:0}
 .fb.on{background:#F4EFF8;color:#120F18}
+.s7{display:inline-flex;gap:3px;vertical-align:-1px}
+.s7 i{width:7px;height:7px;border-radius:2px;background:#2A2436;display:inline-block}
+.s7 i.on{background:var(--accent)}
+.s7 i.td{box-shadow:0 0 0 1px #8B819A}
+.s7t{font-weight:700;margin-left:6px}
+.s7t.fresh{color:#7FD1A8}.s7t.mid{color:var(--soft)}.s7t.old{color:#F7C873}.s7t.new{color:var(--muted)}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -313,7 +319,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -636,7 +642,10 @@ function row(x, W, o){
   const bits = [esc(T[x.id].ideal.rx)];
   if (E[x.id].l) bits.push('<button class="wlink" data-a="menu-w" data-v="'+x.id+'" aria-label="Weight in hand: '+(w?kg(w):'none')+'. Change">'+(w ? kg(w) : '+ kg')+'</button>');
   if (E[x.id].custom) bits.push('Custom');
-  if (x.since !== null && x.since >= 5) bits.push('<span class="stale">'+x.since+' days ago</span>');
+  { const tone = x.since === null ? 'new' : x.since <= 2 ? 'fresh' : x.since <= 4 ? 'mid' : 'old';
+    const done = new Set(logs.filter(l => l.ex === x.id).map(l => l.date)); let d7 = '', n7 = 0;
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate()-i); const on = done.has(dkey(d)); if (on) n7++; d7 += '<i class="'+(on?'on':'')+(i===0?' td':'')+'"></i>'; }
+    bits.push('<span class="s7" role="img" aria-label="Done on '+n7+' of the last 7 days. '+esc(sinceText(x.since))+'">'+d7+'</span><span class="s7t '+tone+'" aria-hidden="true">'+(x.since === null ? 'new' : x.since === 0 ? 'today' : x.since+'d')+'</span>'); }
   const meta = o.sub ? esc(o.sub) : bits.join(' · ');
   const status = optional ? '' : left === 0 ? '<span class="done-c" style="font-weight:600">Done ✓</span>' : Math.min(x.done,target)+' of '+target;
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
