@@ -333,16 +333,16 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.20';
+const APP_VERSION = '1.21';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
-  warmup:{n:'ATG warm-up (backward walk)',a:'Legs',q:'Home',k:'dist'},
-  backext:{n:'Back extension progression',a:'Back',q:'Gym',k:'reps',r:20,l:1},
+  warmup:{n:'Backward walk',a:'Legs',q:'Home',k:'dist'},
+  backext:{n:'Back extension',a:'Back',q:'Gym',k:'reps',r:20,l:1},
   hipflex:{n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
   hipair:{n:'Hip airplane, banded',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
   qlfloor:{n:'QL stretch, floor',kind:'Extra',a:'Back',q:'Home',k:'reps',r:10,s:1},
-  qlbackext:{n:'QL stretch, back extension',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
+  qlbackext:{n:'QL stretch, bench',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
   splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1},
   goodmorn:{n:'Seated goodmorning',a:'Back',q:'Home',k:'reps',r:12,l:1},
   couch:{n:'Couch stretch',a:'Hips',q:'Home',k:'time',t:60,s:1},
@@ -353,9 +353,9 @@ const E = {
   couchpulse:{n:'Couch stretch pulse',a:'Hips',q:'Home',k:'reps',r:20,s:1},
   rdl:{n:'Romanian deadlift',a:'Legs',q:'Gym',k:'reps',r:10,l:1},
   cph:{n:'Copenhagen plank',a:'Groin',q:'Home',k:'time',t:30,s:1},
-  pancake:{n:'Pancake (standing pulse)',a:'Groin',q:'Home',k:'reps',r:20,l:1},
-  facepull:{n:'Face pull or band pull-apart',a:'Shoulders',q:'Home',k:'reps',r:10},
-  er:{n:'Shoulder external rotation',a:'Shoulders',q:'Home',k:'reps',r:8,s:1,l:1},
+  pancake:{n:'Pancake pulse',a:'Groin',q:'Home',k:'reps',r:20,l:1},
+  facepull:{n:'Face pull / pull-apart',a:'Shoulders',q:'Home',k:'reps',r:10},
+  er:{n:'External rotation',a:'Shoulders',q:'Home',k:'reps',r:8,s:1,l:1},
   powell:{n:'Powell raise',a:'Shoulders',q:'Gym',k:'reps',r:8,s:1,l:1},
   trap3:{n:'Trap-3 raise',a:'Shoulders',q:'Home',k:'reps',r:8,l:1},
   pullover:{n:'Pullover',a:'Back',q:'Gym',k:'reps',r:12,l:1},
@@ -371,7 +371,7 @@ const E = {
   tricep:{n:'Tricep extension',a:'Arms',q:'Gym',k:'reps',r:10,l:1},
   hammer:{n:'Hammer curl',a:'Arms',q:'Gym',k:'reps',r:10,l:1},
   skull:{n:'Skull crushers',a:'Arms',q:'Gym',k:'reps',r:12,l:1},
-  petersen:{n:'Petersen step-down (slant board)',a:'Legs',q:'Home',k:'reps',r:10,s:1,l:1},
+  petersen:{n:'Petersen step-down',a:'Legs',q:'Home',k:'reps',r:10,s:1,l:1},
   calf:{n:'Bent-leg calf raise',a:'Legs',q:'Home',k:'reps',r:12,s:1,l:1},
   tib:{n:'Tibialis raise',a:'Legs',q:'Home',k:'reps',r:20,l:1}
 };
@@ -1540,6 +1540,7 @@ const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp ov
   splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad', couchpulse:'couch pulse quad', calf:'calf raise', sled:'sled adductor',
   warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
+{ const old = {warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
 function searchText(id){ return (E[id].n+' '+(E[id].kind||'')+' '+E[id].a+' '+E[id].q+' '+Object.keys(T[id].by).join(' ')+' '+(ALIAS[id]||'')).toLowerCase(); }
 function renderSearch(q){
   const box = document.getElementById('tres'); if (!box) return;
