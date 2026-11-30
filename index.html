@@ -279,7 +279,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .fn{width:52px;text-align:right;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}.fn.ok{color:#7FD1A8;font-weight:700}
 .fdue{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0 6px;border-top:1px solid var(--line);margin-top:2px}
 .fdk{font-size:12px;color:var(--muted);margin-right:2px}
-.fchip{height:30px;padding:0 10px;border-radius:15px;border:1px solid #3A3249;background:none;color:var(--soft);font-size:12px;font-weight:600}.fchip em{font-style:normal;color:#F7C873;margin-left:3px}
+.fchip{height:30px;padding:0 10px;border-radius:15px;border:1px solid #3A3249;background:none;color:var(--soft);font-size:12px;font-weight:600}.fchip em{font-style:normal;color:var(--muted);font-weight:500;margin-left:6px}.fchip em.od{color:#F7C873;font-weight:600}
 .odot{display:inline-block;width:5px;height:5px;border-radius:3px;background:#F7C873;margin-right:5px;vertical-align:1px}
 .fk2{font-size:14px;font-weight:600;color:var(--soft)}
 .fA{margin-top:20px}
@@ -391,7 +391,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.31';
+const APP_VERSION = '1.32';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -795,19 +795,20 @@ function focusCard(W, inToday){
   // priorities: most overdue first (5+ days), then the most cross-protocol benefit
   const nP = x => x.tags.length;
   const overdue = x => x.since !== null && x.since >= 5;
-  const due = W.ex.filter(x => isRehab(x.id) && !x.optional && x.done < minWeek(x.id) && !(W.tdy[x.id] > 0) && inToday.indexOf(x.id) === -1 && !blockedToday(x.id, W, inToday) && !(x.since === 1 && T[x.id].ideal.times <= 3))
+  const due = W.ex.filter(x => isRehab(x.id) && !x.optional && x.done < minWeek(x.id) && (st.equip === 'All' || x.equip === st.equip) && (!st.prot || x.tags.indexOf(st.prot) !== -1) && !(W.tdy[x.id] > 0) && inToday.indexOf(x.id) === -1 && !blockedToday(x.id, W, inToday) && !(x.since === 1 && T[x.id].ideal.times <= 3))
     .sort((a,b) => (overdue(b) - overdue(a)) || (overdue(a) ? b.since - a.since : 0) || (nP(b) - nP(a)) || ((b.since===null?99:b.since) - (a.since===null?99:a.since)))
     .slice(0,3);
   const fv = 'C';
-  const dueH = due.length ? due.map(x => '<button class="fchip" aria-label="Add '+esc(x.name)+' to today" data-a="add-pick" data-v="'+x.id+'">'+esc(x.name)+(overdue(x) ? ' <em>'+x.since+'d</em>' : '<span class="fct">'+x.tags.map(p => '<b style="color:'+TAGC[p]+'">'+TAGL[p]+'</b>').join('')+'</span>')+'</button>').join('') : '';
+  const dueH = due.length ? due.map(x => '<button class="fchip" aria-label="Add '+esc(x.name)+' to today" data-a="add-pick" data-v="'+x.id+'">'+esc(x.name)+'<span class="fct">'+x.tags.map(p => '<b style="color:'+TAGC[p]+'">'+TAGL[p]+'</b>').join('')+'</span><em class="'+(overdue(x) ? 'od' : '')+'">'+(x.since === null ? 'new' : x.since === 0 ? 'today' : x.since+'d')+'</em></button>').join('') : '';
   if (fv === 'A') { let h = '<div class="fA"><div class="fAh"><span class="fk2">Focus this week</span>'+(due.length ? '<span class="small muted"><b class="odot"></b>'+due.length+' overdue</span>' : '')+'</div><div class="fAc">'+rows.map(r => { const left = r.t - r.d, done = left <= 0;
       return '<button class="fAchip'+(done?' ok':'')+'" data-a="focus-open" data-v="'+esc(r.p.id)+'"><span><b style="color:'+TAGC[r.p.id]+'">'+TAGL[r.p.id]+'</b>'+(done ? '✓' : left)+'</span><i><u style="width:'+Math.round(r.f*100)+'%"></u></i></button>'; }).join('')+'</div>'+(due.length ? '<div class="fAd">'+dueH+'</div>' : '')+'</div>'; return h; }
   if (fv === 'B') { const top = rows[0]; let h = '<div class="fB"><div class="fBl"><span class="small muted">Focus this week</span><button class="fBmain" data-a="focus-open" data-v="'+esc(top.p.id)+'">'+ptags([top.p.id])+' '+esc(top.p.name)+' <span class="muted" style="font-weight:500">· '+(top.t-top.d)+' to minimum</span></button></div>'+
       (due.length ? '<div class="fBd"><b class="odot"></b>'+due.map(x => '<button class="fBlink" data-a="add-pick" data-v="'+x.id+'">'+esc(x.name)+' <em>'+x.since+'d</em></button>').join('<span class="muted"> · </span>')+'</div>' : '')+'</div>'; return h; }
   let h = '<div class="fcard fC"><div class="row-between" style="align-items:baseline"><span class="fk">Focus this week</span><span class="small muted">to minimum</span></div>';
+  const where = st.equip !== 'All' ? st.equip : '';
   h += rows.map(r => { const left = r.t - r.d, done = left <= 0;
     return '<button class="frow" data-a="focus-open" data-v="'+esc(r.p.id)+'"><span class="ftag">'+ptags([r.p.id])+'</span><span class="fname">'+esc(r.p.name)+'</span><span class="fbar"><i style="width:'+Math.round(r.f*100)+'%;background:'+(done?'#7FD1A8':'#FFB08A')+'"></i></span><span class="fn'+(done?' ok':'')+'">'+(done ? '✓' : left+' left')+'</span></button>'; }).join('');
-  if (due.length) h += '<div class="fdue"><span class="fdk">Do next</span>'+dueH+'</div>';
+  if (due.length) h += '<div class="fdue"><span class="fdk">Do next'+(where ? ' · '+where : '')+'</span>'+dueH+'</div>';
   return h + '</div>';
 }
 function weekProt(W){
