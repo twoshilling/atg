@@ -410,7 +410,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.41';
+const APP_VERSION = '1.42';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -420,7 +420,7 @@ const E = {
   hipair:{n:'Hip airplane, banded',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
   qlfloor:{n:'QL stretch, floor',kind:'Extra',a:'Back',q:'Home',k:'reps',r:10,s:1},
   qlbackext:{n:'QL stretch, bench',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
-  splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1},
+  splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1,ht:1},
   goodmorn:{n:'Seated goodmorning',a:'Back',q:'Home',k:'reps',r:12,l:1},
   couch:{n:'Couch stretch',a:'Hips',q:'Home',k:'time',t:60,s:1},
   pigeon:{n:'Pigeon',a:'Hips',q:'Home',k:'reps',r:20,s:1},
@@ -601,6 +601,14 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify({v:1, logs})); }
 let loadPref = {};
 try { loadPref = JSON.parse(localStorage.getItem('atg-loads') || '{}') || {}; } catch(e){}
 function setLoad(id, v){ loadPref[id] = Math.max(0, Math.round(v*10)/10); try { localStorage.setItem('atg-loads', JSON.stringify(loadPref)); } catch(e){} }
+// Height of the surface (stairs at home, or anything else): 'floor', 's1'..'s6', or 'in:<inches>'
+const STEP_IN = 6;
+let hPref = {}; try { hPref = JSON.parse(localStorage.getItem('atg-height') || '{}') || {}; } catch(e){}
+function curH(id){ if (hPref[id]) return hPref[id]; for (let i = logs.length-1; i >= 0; i--) if (logs[i].ex === id && logs[i].h) return logs[i].h; return ''; }
+function setH(id, v){ hPref[id] = v; try { localStorage.setItem('atg-height', JSON.stringify(hPref)); } catch(e){} }
+function hInches(p){ if (!p) return null; if (p === 'floor') return 0; if (p[0] === 's') return (+p.slice(1)) * STEP_IN; if (p.indexOf('in:') === 0) return +p.slice(3); return null; }
+function hLabel(p){ if (!p) return ''; if (p === 'floor') return 'Floor'; if (p[0] === 's') return 'Step '+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+' in'; }
+function hShort(p){ if (!p) return ''; if (p === 'floor') return 'floor'; if (p[0] === 's') return 'S'+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+'in'; }
 function curLoad(id){ if (loadPref[id] !== undefined) return loadPref[id]; for (let i = logs.length-1; i >= 0; i--) if (logs[i].ex === id) return logs[i].load || 0; return 0; }
 const kg = v => (Math.round(v*10)/10)+' kg';
 const dumbbell = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
@@ -703,7 +711,8 @@ function targetReps(id){ const m = /×\s*(?:up to\s*)?(\d+)/.exec(T[id].ideal.rx
 function defReps(id){ const td = dkey(new Date()); for (let i = logs.length-1; i >= 0; i--) { const l = logs[i]; if (l.ex === id && l.date !== td && l.reps) return l.reps; } return targetReps(id) || E[id].r || 0; }
 function circleLabel(id, l){
   const k = E[id].k;
-  if (k === 'reps') { const w = l ? (l.load||0) : (E[id].l ? curLoad(id) : 0); return String(l ? l.reps : defReps(id)) + (w ? '<span class="kg">'+(Math.round(w*10)/10)+'kg</span>' : ''); }
+  if (k === 'reps') { const w = l ? (l.load||0) : (E[id].l ? curLoad(id) : 0); const hh = E[id].ht ? (l ? l.h : curH(id)) : '';
+    return String(l ? l.reps : defReps(id)) + (w ? '<span class="kg">'+(Math.round(w*10)/10)+'kg</span>' : hh ? '<span class="kg">'+hShort(hh)+'</span>' : ''); }
   if (k === 'time') { const s = l ? l.secs : E[id].t; return s >= 60 && s % 60 === 0 ? (s/60)+'m' : s >= 60 ? fmtSecs(s) : s+'s'; }
   if (k === 'fail') return l ? l.secs+'s' : 'max';
   return l ? '✓' : 'go';
@@ -734,6 +743,7 @@ function row(x, W, o){
   const lowTag = pr < 0 ? '<span class="ptag" style="color:var(--muted)">Low</span>' : '';
   const w = E[x.id].l ? curLoad(x.id) : 0;
   const bits = [esc(T[x.id].ideal.rx)];
+  if (E[x.id].ht) { const hp = curH(x.id); bits.push('<button class="wlink" data-a="menu-h" data-v="'+x.id+'" aria-label="Height: '+(hp ? hLabel(hp) : 'not set')+'. Change">'+(hp ? hLabel(hp) : '+ height')+'</button>'); }
   if (E[x.id].l) bits.push('<button class="wlink" data-a="menu-w" data-v="'+x.id+'" aria-label="Weight in hand: '+(w?kg(w):'none')+'. Change">'+(w ? kg(w) : '+ kg')+'</button>');
   if (E[x.id].custom) bits.push('Custom');
   { const tone = x.since === null ? 'new' : x.since <= 2 ? 'fresh' : x.since <= 4 ? 'mid' : 'old';
@@ -984,7 +994,13 @@ function renderMenu(){
   const item = (a, title, sub, right, cls) => '<button class="mitem'+(cls?' '+cls:'')+'" data-a="'+a+'" data-v="'+id+'"><span><span class="mt">'+title+'</span>'+(sub?'<span class="ms">'+sub+'</span>':'')+'</span><span class="mr">'+(right||'')+'</span></button>';
   let h = '<div class="sheet-bg" data-a="menu-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(e.n)+' options"><div class="grab"></div>'+
     '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">'+icon(id,32)+'<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:600">'+esc(e.n)+'</div><div class="small muted" style="margin-top:2px">'+esc(t.ideal.rx)+(t.ideal.times ? ' · '+t.ideal.times+'× a week' : '')+'</div></div><button class="back" style="font-size:15px" data-a="menu-close">Close</button></div>';
-  if (st.menu.view === 'weight') {
+  if (st.menu.view === 'height') {
+    const hp = curH(id); const other = hp.indexOf('in:') === 0 ? +hp.slice(3) : 12;
+    h += '<div class="lbl">Front foot on</div><div class="chips">'+['floor','s1','s2','s3','s4','s5','s6'].map(v => '<button class="lc'+(hp===v?' on':'')+'" data-a="h-set" data-v="'+id+':'+v+'">'+hLabel(v)+'</button>').join('')+'</div>'+
+      '<div class="small muted" style="margin-top:8px">Steps count up from the ground, '+STEP_IN+' in each.</div>'+
+      '<div class="lbl">Something else (table, box…)</div><div class="stepper"><button aria-label="Lower" data-a="h-other" data-v="'+id+':'+(hp.indexOf('in:') === 0 ? Math.max(0, other-1) : other)+'">−</button><div class="val">'+(hp.indexOf('in:') === 0 ? other : '—')+' <small>in</small></div><button aria-label="Higher" data-a="h-other" data-v="'+id+':'+(hp.indexOf('in:') === 0 ? other+1 : other)+'">+</button></div>'+
+      '<button class="btn" style="margin-top:16px" data-a="menu-close">Done</button>';
+  } else if (st.menu.view === 'weight') {
     const w = curLoad(id); const tl = logs.filter(l => l.ex === id && l.date === dkey(new Date())); const stale = tl.filter(l => (l.load||0) !== w).length;
     h += '<div class="lbl">Weight in hand for the next sets</div><div class="stepper"><button aria-label="Less weight" data-a="ld-step" data-v="'+id+':-2.5">−</button><div class="val">'+(w ? (Math.round(w*10)/10)+' <small>kg</small>' : '<small style="font-size:18px;color:var(--soft)">No weight</small>')+'</div><button aria-label="More weight" data-a="ld-step" data-v="'+id+':2.5">+</button></div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">'+[0,2.5,5,7.5,10,12.5,15,20,25].map(v => '<button class="lc'+(v===w?' on':'')+'" data-a="ld-set" data-v="'+id+':'+v+'">'+(v?v:'None')+'</button>').join('')+'</div>'+
@@ -994,6 +1010,7 @@ function renderMenu(){
     h += '<div class="mlist">';
     if (inW) h += item('swap', 'Swap for today', 'Same area, still due', '⇄');
     else h += item('menu-add', 'Add to today', '', '+');
+    if (e.ht) h += item('menu-height', 'Change height', '', curH(id) ? hLabel(curH(id)) : 'Not set');
     if (e.l) h += item('menu-weight', 'Change weight', '', curLoad(id) ? kg(curLoad(id)) : 'None');
     h += item('menu-sheet', 'Timer, effort and history', '', '›');
     if (inW) h += item('menu-remove', 'Remove from today', 'Stays in this week\'s target', '', 'danger');
@@ -1206,7 +1223,7 @@ function logChips(ls){
   const e = E[ls[0].ex]; const loads = [...new Set(ls.map(l => l.load||0))];
   const txt = l => e.k === 'time' || e.k === 'fail' ? fmtSecs(l.secs||0) : e.k === 'dist' ? '✓' : String(l.reps||0)+(loads.length > 1 && l.load ? '·'+(Math.round(l.load*10)/10) : '');
   const t = T[ls[0].ex]; const ghosts = t && t.target > 0 ? Math.max(0, (t.ideal.per || 0) - ls.length) : 0;
-  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+'</span>';
+  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+'</span>';
 }
 function dayTitle(d){ const x = new Date(d+'T12:00:00'); const y = new Date(); y.setDate(y.getDate()-1);
   return d === dkey(new Date()) ? 'Today' : d === dkey(y) ? 'Yesterday' : DAYFULL[(x.getDay()+6)%7]+' '+x.getDate()+' '+MON[x.getMonth()]+(x.getFullYear() !== new Date().getFullYear() ? ' '+x.getFullYear() : ''); }
@@ -1446,6 +1463,7 @@ function circleLog(id){
   if (e.k === 'reps') entry.reps = defReps(id);
   if (e.k === 'time' || e.k === 'fail') entry.secs = l && l.secs ? l.secs : (e.t||30);
   if (e.l && curLoad(id)) entry.load = curLoad(id);
+  if (e.ht && curH(id)) entry.h = curH(id);
   if (e.s) entry.side = l && l.side ? l.side : 'Both';
   st.pop = entry.id; setFlag('tip-circles');
   commitLog(entry, {quiet:true});
@@ -1765,6 +1783,10 @@ document.addEventListener('click', ev => {
     case 'menu': openMenu(v); break;
     case 'menu-w': openMenu(v, 'weight'); break;
     case 'menu-weight': st.menu.view = 'weight'; renderMenu(); break;
+    case 'menu-height': st.menu.view = 'height'; renderMenu(); break;
+    case 'menu-h': openMenu(v, 'height'); break;
+    case 'h-set': { const [id, p] = v.split(':'); setH(id, p); render(); break; }
+    case 'h-other': { const [id, n] = v.split(':'); setH(id, 'in:'+n); render(); break; }
     case 'menu-close': closeMenu(); break;
     case 'menu-sheet': closeMenu(); openSheet(v); break;
     case 'menu-remove': removeToday(v); break;
@@ -1833,7 +1855,7 @@ document.addEventListener('click', ev => {
     case 'treset': stopTimer(); st.timer = null; renderSheet(); break;
     case 'log': {
       const id = st.sheet, e = E[id], f = st.form, now = new Date();
-      const entry = {id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), ex:id, ts:now.getTime(), date:dkey(now)}; if (f.effort) { entry.effort = f.effort; entry.rated = 1; }
+      const entry = {id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), ex:id, ts:now.getTime(), date:dkey(now)}; if (E[id].ht && curH(id)) entry.h = curH(id); if (f.effort) { entry.effort = f.effort; entry.rated = 1; }
       if (e.k === 'reps') entry.reps = f.reps;
       if (e.k === 'time' || e.k === 'fail') entry.secs = f.secs;
       if (e.l && f.load) entry.load = f.load;
