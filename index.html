@@ -353,7 +353,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.27';
+const APP_VERSION = '1.28';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -760,6 +760,8 @@ function viewToday(W){
   const now = new Date(); const ws = weekStart(now);
   const pct = W.target ? Math.round(W.done/W.target*100) : 0;
   const ds = dayState(W.today);
+  // nothing logged today (e.g. you deleted the sets): never stay 'done for today'
+  if ((ds.ended || ds.batch) && !Object.keys(W.tl).some(id => W.tl[id].length)) { ds.ended = false; ds.batch = 0; saveDay(ds); }
   const c64 = 2*Math.PI*26;
   const maxDay = Math.max(10, ...W.perDay);
   let h = '<div class="dateline">'+DAYFULL[W.todayIdx]+' '+now.getDate()+' '+MON[now.getMonth()]+'</div>';
