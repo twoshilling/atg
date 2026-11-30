@@ -319,7 +319,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -674,19 +674,25 @@ function todayMinutes(W){ let s = 0; Object.keys(W.tl).forEach(id => { s += W.tl
 function shareOf(x, W){ const per = T[x.id].ideal.per || 1; const td = W.tdy[x.id] || 0; return x.optional ? Math.max(per, td) : Math.min(per, x.left + td); }
 function itemDone(x, W){ const sh = shareOf(x, W); return sh === 0 || (W.tdy[x.id] || 0) >= sh; }
 
+// Exercises that shouldn't share a day (same stretch, different place)
+const SAME_DAY_NOT = [['qlfloor','qlbackext']];
+function partnersOf(id){ const g = SAME_DAY_NOT.find(g => g.indexOf(id) !== -1); return g ? g.filter(z => z !== id) : []; }
+function blockedToday(id, W, picked){ return partnersOf(id).some(p => (W.tdy[p] || 0) > 0 || (picked && picked.indexOf(p) !== -1)); }
 function buildQueue(W, match){
   const per = id => T[id].ideal.per || 1;
   const sinceN = x => x.since === null ? 99 : x.since;
-  const fkey = [st.prot, st.equip, W.today, prioKey()].join('|');
+  const fkey = [st.prot, st.equip, W.today, prioKey(), 'q2'].join('|');
   if (!st.up) { const saved = readJSON('atg-up', null); if (saved && saved.key === fkey && Array.isArray(saved.ids)) st.up = saved; }
   if (st.up && st.up.key === fkey) return st.up.ids;
   const skipped = skippedToday(W.today);
   const inProg = x => (W.tdy[x.id]||0) > 0 && (W.tdy[x.id]||0) < per(x.id);
   const spaced = x => x.since === 1 && T[x.id].ideal.times <= 3 && !inProg(x);
-  const ids = W.ex.filter(x => match(x) && !x.optional && x.left > 0 && (W.tdy[x.id]||0) < per(x.id) && skipped.indexOf(x.id) === -1)
-    .sort((a,b) => (inProg(b) - inProg(a)) || (prioOf(b.id) - prioOf(a.id)) || (spaced(a) - spaced(b)) ||
-      (b.left/b.target - a.left/a.target) || (sinceN(b) - sinceN(a)) || (b.left - a.left))
-    .slice(0, 18).map(x => x.id);
+  const overdue = x => x.since !== null && x.since >= 5;
+  const sorted = W.ex.filter(x => match(x) && !x.optional && x.left > 0 && (W.tdy[x.id]||0) < per(x.id) && skipped.indexOf(x.id) === -1)
+    .sort((a,b) => (inProg(b) - inProg(a)) || (overdue(b) - overdue(a)) || (overdue(a) && overdue(b) ? sinceN(b) - sinceN(a) : 0) ||
+      (spaced(a) - spaced(b)) || (b.left/b.target - a.left/a.target) || (sinceN(b) - sinceN(a)) || (b.left - a.left));
+  const ids = [];
+  sorted.forEach(x => { if (ids.length < 18 && !blockedToday(x.id, W, ids)) ids.push(x.id); });
   st.up = {key:fkey, ids}; writeJSON('atg-up', st.up);
   return ids;
 }
@@ -800,9 +806,10 @@ function viewToday(W){
     h += '<button class="grp" aria-expanded="'+open+'" data-a="grp" data-v="'+esc(p.id)+'"><span style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:500">'+esc(p.name)+'</span></span>'+
       '<span class="small muted" style="display:flex;align-items:center;gap:8px">'+xs.length+' exercise'+(xs.length>1?'s':'')+' · '+Math.max(0, v.t-v.d)+' sets left<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B819A" stroke-width="2.4" stroke-linecap="round" style="transition:transform .2s;transform:rotate('+(open?180:0)+'deg)"><path d="M6 9l6 6 6-6"/></svg></span></button>';
     if (open) {
-      const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (a.optional-b2.optional) || byPos(a.id, b2.id));
+      const sinceK = x => x.since === null ? 999 : x.since;
+      const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (a.optional-b2.optional) || (sinceK(b2) - sinceK(a)) || byPos(a.id, b2.id));
       const done = xs.filter(x => !x.optional && x.left === 0);
-      h += '<div class="grp-body">'+active.map(x => row(x, W, {add:true})).join('')+done.map(x => rowDone(x)).join('')+'</div>';
+      h += '<div class="grp-body">'+active.map(x => { const bl = blockedToday(x.id, W, curX.map(z => z.id)); return row(x, W, bl ? {sub: E[x.id].n.indexOf('QL') === 0 ? 'Not today: you\'re doing the other QL stretch' : 'Not today'} : {add:true}); }).join('')+done.map(x => rowDone(x)).join('')+'</div>';
     }
   });
   h += '<button class="linkbtn newex" data-a="new-custom">Not listed? Create an exercise</button>';
@@ -1370,7 +1377,7 @@ function swapOptions(outId){
   const cost = id => Math.min(per(id), Math.max(1, (W.ex.find(x => x.id === id) || {}).left || 1)) * setTime(id);
   const outCost = cost(outId);
   return W.ex.filter(x => x.id !== outId && !inWorkout.has(x.id) && skipped.indexOf(x.id) === -1 && !x.optional && x.left > 0 &&
-      (W.tdy[x.id]||0) < per(x.id) && (st.equip === 'All' || x.equip === st.equip))
+      (W.tdy[x.id]||0) < per(x.id) && (st.equip === 'All' || x.equip === st.equip) && !blockedToday(x.id, W, [...inWorkout].filter(z => z !== outId)))
     .map(x => {
       const why = [];
       let sc = 0;
