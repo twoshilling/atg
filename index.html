@@ -353,7 +353,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.26';
+const APP_VERSION = '1.27';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -686,8 +686,8 @@ function row(x, W, o){
   const meta = o.sub ? esc(o.sub) : bits.join(' · ');
   const mw = o.target !== undefined ? target : (isRehab(x.id) ? minWeek(x.id) : target);
   const status = optional ? '' : left === 0 ? '<span class="done-c" style="font-weight:600">Done ✓</span>' :
-    mw < target ? '<span class="wkc" title="This week: done of minimum / full" aria-label="This week: '+x.done+' of '+mw+' minimum, full '+target+'"><span'+(x.done >= mw ? ' class="ok"' : '')+'>'+x.done+' of '+mw+'</span><em>/'+target+'</em><small>wk</small></span>'
-    : '<span class="wkc" aria-label="This week: '+x.done+' of '+target+'"><span>'+x.done+' of '+target+'</span><small>wk</small></span>';
+    mw < target ? '<span class="wkc" title="This week: done of minimum / full" aria-label="This week: '+x.done+' of '+mw+' minimum, full '+target+'"><span'+(x.done >= mw ? ' class="ok"' : '')+'>'+x.done+' of '+mw+'</span><em>/'+target+'</em></span>'
+    : '<span class="wkc" aria-label="This week: '+x.done+' of '+target+'"><span>'+x.done+' of '+target+'</span></span>';
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
   return '<div class="xr'+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
     '<button class="xico" aria-label="'+esc(x.name)+' details" data-a="open" data-v="'+x.id+'">'+icon(x.id,32)+'</button>'+
