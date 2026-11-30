@@ -353,7 +353,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.28';
+const APP_VERSION = '1.29';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -818,6 +818,14 @@ function viewToday(W){
     h += '<button class="linkbtn" style="margin-top:6px" data-a="day-resume">Changed your mind? Keep going</button>';
   } else if (!curX.length) {
     h += '<h2>Today</h2><div class="card" style="margin-top:12px;font-size:14px;color:var(--soft);line-height:1.5">'+(W.target - W.done > 0 ? 'Nothing else is due'+(anyF ? ' for this filter' : '')+' today. Everything left this week was done recently, so it\'s spaced out for later.' : 'Every minimum is hit this week. Nice work.')+'</div>';
+  } else if (curDone && rehabStats(W).perDayR[W.todayIdx] >= rehabStats(W).daily) {
+    // today's minimum is done: no "3 more", just the win
+    const RSw = rehabStats(W);
+    h += '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+      '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">Day won</div>'+
+      '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
+      prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
+      '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
   } else if (curDone) {
     if (b === 0 && nextIds.length) {
       // D1 · first batch done: the offer
