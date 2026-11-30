@@ -305,6 +305,9 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .tdl{color:#7FD1A8;font-weight:600}
 .xr.tdone.justdone{animation:tdpop .45s ease-out}
 @keyframes tdpop{0%{box-shadow:inset 0 0 0 1px rgba(127,209,168,.35),0 0 0 0 rgba(127,209,168,.45)}100%{box-shadow:inset 0 0 0 1px rgba(127,209,168,.35),0 0 0 12px rgba(127,209,168,0)}}
+.add3{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 16px;border-radius:16px;border:1.5px dashed #3A3249}
+.add3-t{font-size:15px;font-weight:600}.add3-s{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.add3-b{height:38px;padding:0 20px;border-radius:19px;border:none;background:#F4EFF8;color:#120F18;font-size:14px;font-weight:700;flex-shrink:0}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -397,7 +400,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.36';
+const APP_VERSION = '1.37';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -731,7 +734,7 @@ function row(x, W, o){
   const meta = o.sub ? esc(o.sub) : (tdn ? '<span class="tdl">✓ Done today'+(E[x.id].l && curLoad(x.id) ? ' · '+kg(curLoad(x.id)) : '')+'</span>' : bits.join(' · '));
   const mw = o.target !== undefined ? target : (isRehab(x.id) ? minWeek(x.id) : target);
   const status = optional ? '' : left === 0 ? '<span class="done-c" style="font-weight:600">Done ✓</span>' :
-    mw < target && x.done >= mw ? '<span class="wkc" aria-label="This week: '+x.done+' of '+target+', minimum met"><span class="ok">'+x.done+'</span><em> of '+target+'</em></span>'
+    mw < target && x.done >= mw ? '<span class="wkc" aria-label="This week: '+x.done+' of '+target+', minimum met"><span class="ok">'+x.done+'</span><em>&nbsp;of '+target+'</em></span>'
     : mw < target ? '<span class="wkc" title="This week: done of minimum / full" aria-label="This week: '+x.done+' of '+mw+' minimum, full '+target+'"><span'+(x.done >= mw ? ' class="ok"' : '')+'>'+x.done+' of '+mw+'</span><em>/'+target+'</em></span>'
     : '<span class="wkc" aria-label="This week: '+x.done+' of '+target+'"><span>'+x.done+' of '+target+'</span></span>';
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
@@ -825,6 +828,7 @@ function weekProt(W){
     const left = protLeft(p, W); const sel = st.prot === p.id;
     return '<button class="'+(sel?'sel':'')+(left?'':' done')+'" aria-pressed="'+sel+'" aria-label="'+esc(p.name)+': '+(left ? left+' sets left' : 'done')+'. Tap to filter" data-a="prot" data-v="'+esc(p.id)+'"><b style="color:'+(sel ? '#120F18' : TAGC[p.id])+'">'+TAGL[p.id]+'</b>'+(left || '✓')+'</button>'; }).join('')+'</div>';
 }
+function add3Box(nextIds, nextMin){ return nextIds.length ? '<div class="add3"><div style="flex:1;min-width:0"><div class="add3-t">Add '+nextIds.length+' more?</div><div class="add3-s">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div><button class="add3-b" data-a="batch-next">Yes</button></div>' : ''; }
 function viewToday(W){
   const now = new Date(); const ws = weekStart(now);
   const pct = W.target ? Math.round(W.done/W.target*100) : 0;
@@ -871,10 +875,6 @@ function viewToday(W){
   const prevX = chunks.slice(0, b).flat().concat(ds.added.filter(id => ab(id) < b && E[id] && !E[id].hidden)).map(find).filter(Boolean);
   const nextIds = (chunks[b+1] || []).filter(id => !itemDone(find(id), W));
   const curDone = curX.length > 0 && curX.every(x => itemDone(x, W));
-  // no "3 more" offer: once a batch is done and today's minimum isn't met yet, the next 3 just appear
-  if (curDone && !ds.ended && nextIds.length && rehabStats(W).perDayR[W.todayIdx] < rehabStats(W).daily && !(viewToday._d > 5)) {
-    ds.batch++; saveDay(ds); viewToday._d = (viewToday._d || 0) + 1; try { return viewToday(W); } finally { viewToday._d--; }
-  }
   const remSets = curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)), 0);
   const remMin = Math.max(1, Math.round(curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)) * setTime(x.id), 0) / 60));
   const setsToday = Object.keys(W.tl).reduce((s,id) => s + W.tl[id].length, 0);
@@ -902,31 +902,13 @@ function viewToday(W){
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
       prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
-  } else if (curDone && nextIds.length) {
-    // batch done but today's minimum isn't: go straight to the next 3 (no offer card)
-    ds.batch = b + 1; saveDay(ds); return viewToday(W);
   } else if (curDone) {
-    if (b === 0 && nextIds.length) {
-      // D1 · first batch done: the offer
-      const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
-      h += '<h2 style="font-size:20px">'+curX.length+' done. Nice.</h2><div class="small muted" style="margin-top:3px">'+(togo ? tdR+' of today\'s '+RSd.daily+' · '+togo+' to go' : 'Today\'s minimum done ✓')+' · '+todayMinutes(W)+' minutes</div>'+
-        '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>'+curX.map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
-        '<div class="offer"><div class="offer-k">You\'re warm. While you\'re here…</div><div class="offer-t">'+nextIds.length+' more, about '+nextMin+' minute'+(nextMin>1?'s':'')+'</div>'+
-        '<div class="offer-ic">'+nextIds.map(id => '<div><span>'+icon(id,40)+'</span><em>'+esc(E[id].n)+'</em></div>').join('')+'</div>'+
-        '<button class="btn" data-a="batch-next">Keep going</button><button class="btn quiet" data-a="day-end">That\'s enough for today</button></div>';
-    } else {
-      // D3 · a solid session
-      const weekPct = W.target ? Math.round(setsToday / W.target * 100) : 0;
-      const half = P.filter(p => { const v = W.prot[p.id]; return v.t && v.d / v.t >= 0.5 && v.d < v.t && Object.keys(W.tl).some(id => T[id].by[p.id] !== undefined); })[0];
-      const full = P.filter(p => { const v = W.prot[p.id]; return v.t && v.d >= v.t && Object.keys(W.tl).some(id => T[id].by[p.id] > 0); })[0];
-      h += '<h2 style="font-size:20px">Solid session</h2><div class="small muted" style="margin-top:3px">'+Object.keys(W.tl).length+' exercises · '+setsToday+' sets · '+todayMinutes(W)+' minutes</div>'+
-        '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>'+
-        '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
-        '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">'+setsToday+' sets in '+todayMinutes(W)+' minutes</div>'+
-        '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">That\'s '+weekPct+'% of your week in one go.'+(full ? '<br>'+esc(full.name)+' is done for the week.' : half ? '<br>'+esc(half.name)+' is now more than half done.' : '')+'</div></div>'+
-        prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
-        '<div class="grid2" style="margin-top:14px"><button class="btn" style="height:50px" data-a="day-end">Done for today</button>'+(nextIds.length ? '<button class="btn ghost" style="height:50px" data-a="batch-next">'+nextIds.length+' more</button>' : '')+'</div>';
-    }
+    const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
+    h += '<h2 style="font-size:20px">'+(b === 0 ? curX.length+' done. Nice.' : 'Done. Nice.')+'</h2><div class="small muted" style="margin-top:3px">'+tdR+' of today\'s '+RSd.daily+' · '+togo+' to go</div>'+
+      '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>';
+    if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+' ✓')).join('') : '');
+    h += curX.map(x => row(x, W)).join('');
+    h += add3Box(nextIds, nextMin);
   } else {
     // a batch in progress
     const n = curX.length;
@@ -938,6 +920,7 @@ function viewToday(W){
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
     h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
+    if (curX.every(x => (W.tdy[x.id] || 0) >= 1)) h += add3Box(nextIds, nextMin);
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
   h += '</div>';
