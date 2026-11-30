@@ -241,6 +241,22 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .swr.swiping .sw-bg{opacity:1}
 .swr.armed .sw-bg{background:#5A2028;color:#FFD2D2}
 .ptag.kind{color:var(--soft);background:#231E2E;font-weight:600;letter-spacing:0;padding:0 6px}
+.cc.faint{opacity:.45;border-style:dashed}
+.wstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.wstats>div{background:#231E2E;border-radius:12px;padding:10px 10px 9px;position:relative}
+.wstats b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}.wstats b i{font-style:normal;font-size:12px;color:var(--muted);font-weight:600}
+.wstats span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.wstats em{display:block;position:relative;height:4px;border-radius:2px;background:#2A2436;margin-top:7px}
+.wstats em u{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+.wstats em s{position:absolute;top:-3px;width:2px;height:10px;background:#F4EFF8;border-radius:1px}
+.wonrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}
+.wonrow button{background:none;border:none;padding:4px 0;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+.wonrow button.today{color:var(--text);font-weight:600}
+.wonrow i{width:20px;height:20px;border-radius:10px;background:#2A2436;display:flex;align-items:center;justify-content:center}
+.wonrow button.part i{background:rgba(255,176,138,.35)}
+.wonrow button.won i{background:#7FD1A8}
+.wonrow button.today i{box-shadow:0 0 0 1.5px #8B819A}
+.wonrow button[disabled]{opacity:.5}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -333,7 +349,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.23';
+const APP_VERSION = '1.24';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -649,7 +665,8 @@ function row(x, W, o){
   const optional = o.target !== undefined ? o.target === 0 : x.optional;
   let c = '';
   tlx.forEach((l,i) => { c += '<button class="cc on'+(isShort(l)?' short':'')+(i>=per?' extra':'')+(l.id===st.pop?' pop':'')+'" aria-label="Set '+(i+1)+', '+esc(describe(l))+'. Tap to take one off, hold to delete" data-a="c-tap" data-v="'+l.id+'">'+circleLabel(x.id,l)+'</button>'; });
-  for (let i = tlx.length; i < per; i++) c += '<button class="cc" aria-label="Log set '+(i+1)+'" data-a="c-add" data-v="'+x.id+'">'+circleLabel(x.id)+'</button>';
+  const mp = minPer(x.id);
+  for (let i = tlx.length; i < per; i++) c += '<button class="cc'+(i >= mp ? ' faint' : '')+'" aria-label="Log set '+(i+1)+'" data-a="c-add" data-v="'+x.id+'">'+circleLabel(x.id)+'</button>';
   c += '<button class="cc add" aria-label="Add an extra set" data-a="c-add" data-v="'+x.id+'">+</button>';
   const pr = prioOf(x.id);
   const star = pr > 0 ? '<svg role="img" aria-label="Focus" width="12" height="12" viewBox="0 0 24 24" fill="#FFB08A" style="margin-right:5px;vertical-align:0"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>' : '';
@@ -663,7 +680,8 @@ function row(x, W, o){
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate()-i); const on = done.has(dkey(d)); if (on) n7++; d7 += '<i class="'+(on?'on':'')+'"></i>'; }
     o = Object.assign({}, o, {aside: '<span class="hist" role="img" aria-label="'+esc(sinceText(x.since))+'. Done on '+n7+' of the last 7 days"><span class="hist-t">'+esc(sinceText(x.since))+'</span><span class="hist-d">'+d7+'</span></span>'}); }
   const meta = o.sub ? esc(o.sub) : bits.join(' · ');
-  const status = optional ? '' : left === 0 ? '<span class="done-c" style="font-weight:600">Done ✓</span>' : Math.min(x.done,target)+' of '+target;
+  const mw = o.target !== undefined ? target : (isRehab(x.id) ? minWeek(x.id) : target);
+  const status = optional ? '' : left === 0 ? '<span class="done-c" style="font-weight:600">Done ✓</span>' : x.done >= mw ? '<span class="done-c" style="font-weight:600">Min ✓</span> <span class="muted">'+x.done+'/'+target+'</span>' : Math.min(x.done,mw)+' of '+mw;
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
   return '<div class="xr'+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
     '<button class="xico" aria-label="'+esc(x.name)+' details" data-a="open" data-v="'+x.id+'">'+icon(x.id,32)+'</button>'+
@@ -687,7 +705,18 @@ function dayState(today){
 }
 function saveDay(d){ writeJSON('atg-day', d); }
 function todayMinutes(W){ let s = 0; Object.keys(W.tl).forEach(id => { s += W.tl[id].length * setTime(id); }); return Math.max(1, Math.round(s/60)); }
-function shareOf(x, W){ const per = T[x.id].ideal.per || 1; const td = W.tdy[x.id] || 0; return x.optional ? Math.max(per, td) : Math.min(per, x.left + td); }
+function isRehab(id){ return Object.keys(T[id].by).some(p => p !== 'Muscle'); }
+function minPer(id){ const per = T[id].ideal.per || 1; if (!isRehab(id)) return per; return E[id].kind ? per : Math.max(1, Math.floor(per/2)); }
+function rehabStats(W){ let min = 0, full = 0, done = 0, mus = 0, musDone = 0;
+  Object.keys(T).forEach(id => { if (E[id].hidden) return; const t = T[id];
+    if (isRehab(id)) { const w = Math.max(...Object.keys(t.by).filter(p => p !== 'Muscle').map(p => t.by[p])); if (!w) return; const times = Math.ceil(w / (t.ideal.per||1)); min += minPer(id) * times; full += w; done += Math.min(W.wk[id] || 0, w); }
+    else { mus += t.target; musDone += Math.min(W.wk[id] || 0, t.target); } });
+  const daily = Math.ceil(min / 5);
+  const ws = weekStart(new Date()); const perDayR = [0,0,0,0,0,0,0];
+  logs.forEach(l => { if (!E[l.ex] || !isRehab(l.ex)) return; const d = Math.floor((new Date(l.date+'T12:00:00') - ws) / 86400000); if (d >= 0 && d < 7) perDayR[d]++; });
+  return {min, full, done, mus, musDone, daily, perDayR, won: perDayR.filter(n => n >= daily).length}; }
+function minWeek(id){ const t = T[id]; if (!isRehab(id)) return t.target; const w = Math.max(0, ...Object.keys(t.by).filter(p => p !== 'Muscle').map(p => t.by[p])); if (!w) return 0; return Math.min(w, minPer(id) * Math.ceil(w / (t.ideal.per || 1))); }
+function shareOf(x, W){ const per = minPer(x.id); const td = W.tdy[x.id] || 0; return x.optional ? Math.max(per, td) : Math.min(per, x.left + td); }
 function itemDone(x, W){ const sh = shareOf(x, W); return sh === 0 || (W.tdy[x.id] || 0) >= sh; }
 
 // Exercises that shouldn't share a day (same stretch, different place)
@@ -697,15 +726,16 @@ function blockedToday(id, W, picked){ return partnersOf(id).some(p => (W.tdy[p] 
 function buildQueue(W, match){
   const per = id => T[id].ideal.per || 1;
   const sinceN = x => x.since === null ? 99 : x.since;
-  const fkey = [st.prot, st.equip, W.today, prioKey(), 'q2'].join('|');
+  const fkey = [st.prot, st.equip, W.today, prioKey(), 'q3'].join('|');
   if (!st.up) { const saved = readJSON('atg-up', null); if (saved && saved.key === fkey && Array.isArray(saved.ids)) st.up = saved; }
   if (st.up && st.up.key === fkey) return st.up.ids;
   const skipped = skippedToday(W.today);
   const inProg = x => (W.tdy[x.id]||0) > 0 && (W.tdy[x.id]||0) < per(x.id);
   const spaced = x => x.since === 1 && T[x.id].ideal.times <= 3 && !inProg(x);
   const overdue = x => x.since !== null && x.since >= 5;
+  const need = x => isRehab(x.id) && x.done < minWeek(x.id) ? 1 : 0; // rehab still under its weekly minimum comes first
   const sorted = W.ex.filter(x => match(x) && !x.optional && x.left > 0 && (W.tdy[x.id]||0) < per(x.id) && skipped.indexOf(x.id) === -1)
-    .sort((a,b) => (inProg(b) - inProg(a)) || (overdue(b) - overdue(a)) || (overdue(a) && overdue(b) ? sinceN(b) - sinceN(a) : 0) ||
+    .sort((a,b) => (inProg(b) - inProg(a)) || (need(b) - need(a)) || (overdue(b) - overdue(a)) || (overdue(a) && overdue(b) ? sinceN(b) - sinceN(a) : 0) ||
       (spaced(a) - spaced(b)) || (b.left/b.target - a.left/a.target) || (sinceN(b) - sinceN(a)) || (b.left - a.left));
   const ids = [];
   sorted.forEach(x => { if (ids.length < 18 && !blockedToday(x.id, W, ids)) ids.push(x.id); });
@@ -714,8 +744,10 @@ function buildQueue(W, match){
 }
 function batchesOf(ids){ const out = []; for (let i = 0; i < ids.length; i += 3) out.push(ids.slice(i, i+3).sort(byPos)); return out; }
 
+function protLeft(p, W){ const x = W.prot[p.id]; return p.id === 'Muscle' ? Math.max(0, x.t - x.d) : p.items.reduce((s2,[id,w]) => w > 0 && E[id] && !E[id].hidden ? s2 + Math.max(0, Math.min(w, minWeek(id)) - (W.wk[id] || 0)) : s2, 0); }
 function weekProt(W){
-  return '<div class="wpC">'+P.map(p => { const x = W.prot[p.id]; const left = Math.max(0, x.t - x.d); const sel = st.prot === p.id;
+  return '<div class="wpC">'+P.map(p => { const x = W.prot[p.id];
+    const left = protLeft(p, W); const sel = st.prot === p.id;
     return '<button class="'+(sel?'sel':'')+(left?'':' done')+'" aria-pressed="'+sel+'" aria-label="'+esc(p.name)+': '+(left ? left+' sets left' : 'done')+'. Tap to filter" data-a="prot" data-v="'+esc(p.id)+'"><b style="color:'+(sel ? '#120F18' : TAGC[p.id])+'">'+TAGL[p.id]+'</b>'+(left || '✓')+'</button>'; }).join('')+'</div>';
 }
 function viewToday(W){
@@ -725,11 +757,13 @@ function viewToday(W){
   const c64 = 2*Math.PI*26;
   const maxDay = Math.max(10, ...W.perDay);
   let h = '<div class="dateline">'+DAYFULL[W.todayIdx]+' '+now.getDate()+' '+MON[now.getMonth()]+'</div>';
+  const RS = rehabStats(W); const tdR = RS.perDayR[W.todayIdx]; const tpct = Math.min(100, Math.round(tdR / RS.daily * 100)); const won = tdR >= RS.daily;
   h += '<div class="wcard"><div class="row-between" style="align-items:center">'+
-    '<div><div class="bignum">'+(W.target-W.done)+'</div><div class="small" style="color:var(--soft);margin-top:6px;font-size:13px">sets left this week · '+W.done+' of '+W.target+' done</div></div>'+
-    '<div style="position:relative;width:64px;height:64px;flex-shrink:0"><svg role="img" aria-label="'+pct+' percent done" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2436" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#FFB08A" stroke-width="6" stroke-linecap="round" class="rg" data-k="ring" data-p="strokeDasharray" data-to="'+Math.round(c64*pct/100)+' '+Math.round(c64)+'" transform="rotate(-90 32 32)"/></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">'+pct+'%</span></div></div>'+
-    '<div class="dbars">'+DAYN.map((d,i) => { const dd = new Date(ws); dd.setDate(dd.getDate()+i); const k = dkey(dd); const future = i > W.todayIdx; const n = W.perDay[i];
-      return '<button class="dbar'+(i===W.todayIdx?' today':'')+'" '+(future?'disabled ':'')+'aria-label="'+DAYN[i]+' '+dd.getDate()+' '+MON[dd.getMonth()]+': '+n+' sets" data-a="day" data-v="'+k+'"><span class="dcol"><i style="height:'+(n ? Math.max(6, Math.round(n/maxDay*34)) : 4)+'px'+(n?'':';background:#2A2436')+'"></i></span>'+d[0]+'</button>'; }).join('')+'</div>'+
+    '<div><div class="small" style="color:var(--soft);font-size:13px;margin-bottom:6px">'+(won ? 'Day won ✓' : 'Today\'s minimum')+'</div><div class="bignum">'+tdR+'<span style="font-size:24px;color:var(--muted);font-weight:600"> / '+RS.daily+'</span></div><div class="small" style="color:var(--soft);margin-top:6px;font-size:13px">rehab sets · about 15 minutes</div></div>'+
+    '<div style="position:relative;width:64px;height:64px;flex-shrink:0"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2436" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="'+(won?'#7FD1A8':'#FFB08A')+'" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+Math.round(c64*tpct/100)+' '+Math.round(c64)+'"'+(tdR?'':' opacity="0"')+' transform="rotate(-90 32 32)"/></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">'+(won ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : tpct+'%')+'</span></div></div>'+
+    '<div class="wstats"><div><b>'+RS.won+'<i> of 5</i></b><span>Days won</span></div><div><b>'+RS.done+'<i> / '+RS.min+'</i></b><span>Rehab · full '+RS.full+'</span><em><u style="width:'+Math.min(100, RS.done/RS.full*100)+'%"></u><s style="left:'+(RS.min/RS.full*100)+'%"></s></em></div><div><b>'+RS.musDone+'<i> / '+RS.mus+'</i></b><span>Muscle · bonus</span></div></div>'+
+    '<div class="wonrow">'+DAYN.map((d,i) => { const dd = new Date(ws); dd.setDate(dd.getDate()+i); const k = dkey(dd); const future = i > W.todayIdx; const n = RS.perDayR[i]; const w = n >= RS.daily;
+      return '<button class="'+(i===W.todayIdx?'today ':'')+(w?'won':n?'part':'')+'" '+(future?'disabled ':'')+'aria-label="'+DAYN[i]+' '+dd.getDate()+' '+MON[dd.getMonth()]+': '+n+' rehab sets'+(w?', won':'')+'" data-a="day" data-v="'+k+'"><span>'+d[0]+'</span><i>'+(w ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#120F18" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '')+'</i></button>'; }).join('')+'</div>'+
     weekProt(W)+streakChip()+'</div>';
   if (!storageOk) h += '<div class="note warn" style="margin-top:16px">This browser isn\'t letting the app save. Sets you log will be lost when you close it.</div>';
   h += backupNudge();
@@ -779,8 +813,9 @@ function viewToday(W){
   } else if (curDone) {
     if (b === 0 && nextIds.length) {
       // D1 · first batch done: the offer
-      h += '<h2 style="font-size:20px">'+curX.length+' done. Nice.</h2><div class="small muted" style="margin-top:3px">'+setsToday+' sets · '+todayMinutes(W)+' minutes</div>'+
-        '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>'+curX.map(x => rowDone(x, (W.tdy[x.id]||0)+' sets ✓')).join('')+
+      const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
+      h += '<h2 style="font-size:20px">'+curX.length+' done. Nice.</h2><div class="small muted" style="margin-top:3px">'+(togo ? tdR+' of today\'s '+RSd.daily+' · '+togo+' to go' : 'Today\'s minimum done ✓')+' · '+todayMinutes(W)+' minutes</div>'+
+        '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>'+curX.map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
         '<div class="offer"><div class="offer-k">You\'re warm. While you\'re here…</div><div class="offer-t">'+nextIds.length+' more, about '+nextMin+' minute'+(nextMin>1?'s':'')+'</div>'+
         '<div class="offer-ic">'+nextIds.map(id => '<div><span>'+icon(id,40)+'</span><em>'+esc(E[id].n)+'</em></div>').join('')+'</div>'+
         '<button class="btn" data-a="batch-next">Keep going</button><button class="btn quiet" data-a="day-end">That\'s enough for today</button></div>';
@@ -794,7 +829,7 @@ function viewToday(W){
         '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
         '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">'+setsToday+' sets in '+todayMinutes(W)+' minutes</div>'+
         '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">That\'s '+weekPct+'% of your week in one go.'+(full ? '<br>'+esc(full.name)+' is done for the week.' : half ? '<br>'+esc(half.name)+' is now more than half done.' : '')+'</div></div>'+
-        prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+' sets ✓')).join('')+
+        prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
         '<div class="grid2" style="margin-top:14px"><button class="btn" style="height:50px" data-a="day-end">Done for today</button>'+(nextIds.length ? '<button class="btn ghost" style="height:50px" data-a="batch-next">'+nextIds.length+' more</button>' : '')+'</div>';
     }
   } else {
@@ -804,7 +839,7 @@ function viewToday(W){
     h += '<div class="row-between" style="align-items:flex-end"><div><h2 style="font-size:20px">'+title+'</h2><div class="small muted" style="margin-top:3px">'+remSets+' set'+(remSets!==1?'s':'')+' to go · about '+remMin+' minute'+(remMin>1?'s':'')+'</div></div></div>';
     const curShare = curX.reduce((s,x) => s + shareOf(x, W), 0); const curDoneSets = curX.reduce((s,x) => s + Math.min(W.tdy[x.id]||0, shareOf(x, W)), 0);
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
-    if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+' sets ✓')).join('') : '');
+    if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('') : '');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
@@ -820,7 +855,7 @@ function viewToday(W){
     if (!xs.length) return;
     const open = !!st.open[p.id] || st.prot === p.id;
     h += '<button class="grp" aria-expanded="'+open+'" data-a="grp" data-v="'+esc(p.id)+'"><span style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:500">'+esc(p.name)+'</span></span>'+
-      '<span class="small muted" style="display:flex;align-items:center;gap:8px">'+xs.length+' exercise'+(xs.length>1?'s':'')+' · '+Math.max(0, v.t-v.d)+' sets left<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B819A" stroke-width="2.4" stroke-linecap="round" style="transition:transform .2s;transform:rotate('+(open?180:0)+'deg)"><path d="M6 9l6 6 6-6"/></svg></span></button>';
+      '<span class="small muted" style="display:flex;align-items:center;gap:8px">'+xs.length+' exercise'+(xs.length>1?'s':'')+' · '+protLeft(p, W)+(p.id === 'Muscle' ? ' sets left' : ' to minimum')+'<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B819A" stroke-width="2.4" stroke-linecap="round" style="transition:transform .2s;transform:rotate('+(open?180:0)+'deg)"><path d="M6 9l6 6 6-6"/></svg></span></button>';
     if (open) {
       const sinceK = x => x.since === null ? 999 : x.since;
       const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (a.optional-b2.optional) || (sinceK(b2) - sinceK(a)) || byPos(a.id, b2.id));
