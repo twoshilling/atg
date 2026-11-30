@@ -315,6 +315,9 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .aoA{display:flex;justify-content:center;margin-top:14px}.aoA button{height:34px;padding:0 16px;border-radius:17px;border:1px solid #3A3249;background:none;color:var(--soft);font-size:13px;font-weight:600}
 .aoB{display:flex;align-items:center;gap:8px;margin-top:12px;padding:6px 2px;border:none;background:none;color:var(--muted);font-size:13px;font-weight:500}.aoB b{width:24px;height:24px;border-radius:12px;background:#231E2E;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);font-size:16px;font-weight:600}
 .aoC{display:flex;justify-content:center;margin-top:12px}.aoC button{width:40px;height:40px;border-radius:20px;border:1.5px dashed #4A4058;background:none;color:var(--soft);font-size:22px;line-height:1}
+.pvA{width:34px;height:34px;border-radius:17px;border:none;background:#231E2E;color:var(--soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:2px}
+.pvB{display:flex;justify-content:flex-end;margin-top:10px}.pvB button{height:30px;padding:0 12px 0 10px;border-radius:15px;border:none;background:#231E2E;color:var(--soft);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pvC{position:relative;z-index:3;display:flex;justify-content:flex-end;margin-top:-16px}.pvC button{width:32px;height:32px;border-radius:16px;border:1px solid #3A3249;background:var(--bg);color:var(--soft);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--bg)}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -407,7 +410,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.39';
+const APP_VERSION = '1.40';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -838,7 +841,9 @@ function weekProt(W){
 function add3Box(nextIds, nextMin){ if (!nextIds.length) return ''; const id = nextIds[0]; const v = 'C';
   if (v === 'A') return '<div class="aoA"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'">+ Add another</button></div>';
   if (v === 'B') return '<button class="aoB" data-a="add-one" data-v="'+id+'"><b>+</b> Next: '+esc(E[id].n)+'</button>';
-  return '<div class="aoC"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'">+</button></div>'; }
+  const pv = 'B';
+  if (pv === 'B') return '<div class="pvB"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>';
+  return '<div class="pvC"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'; }
 function viewToday(W){
   const now = new Date(); const ws = weekStart(now);
   const pct = W.target ? Math.round(W.done/W.target*100) : 0;
@@ -922,7 +927,7 @@ function viewToday(W){
     // a batch in progress
     const n = curX.length;
     const title = b === 0 ? (n === 1 ? 'Just start with this one' : 'Just start with these '+n) : (n === 1 ? 'One more' : n+' more');
-    h += '<div class="row-between" style="align-items:flex-end"><div><h2 style="font-size:20px">'+title+'</h2><div class="small muted" style="margin-top:3px">'+remSets+' set'+(remSets!==1?'s':'')+' to go · about '+remMin+' minute'+(remMin>1?'s':'')+'</div></div></div>';
+    h += '<div class="row-between" style="align-items:flex-end"><div><h2 style="font-size:20px">'+title+'</h2><div class="small muted" style="margin-top:3px">'+remSets+' set'+(remSets!==1?'s':'')+' to go · about '+remMin+' minute'+(remMin>1?'s':'')+'</div></div>'+(false && nextIds.length ? '<button class="pvA" data-a="add-one" data-v="'+nextIds[0]+'" aria-label="Add another exercise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : '')+'</div>';
     const curShare = curX.reduce((s,x) => s + shareOf(x, W), 0); const curDoneSets = curX.reduce((s,x) => s + Math.min(W.tdy[x.id]||0, shareOf(x, W)), 0);
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
     if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
