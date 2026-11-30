@@ -235,6 +235,11 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .hist-wrap .hist-d{gap:2px}.hist-wrap .hist-d i{width:5px;height:5px}
 .addic{width:32px;height:32px;border-radius:16px;border:1.5px solid #3A3249;background:none;color:var(--soft);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .addic:active{background:#231E2E}
+.swr{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.swr .xr{position:relative;background:var(--bg);z-index:1}
+.sw-bg{position:absolute;inset:1px 0 1px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;background:#3A1D22;color:#F2A3A3;font-size:14px;font-weight:600;opacity:0;transition:background .15s}
+.swr.swiping .sw-bg{opacity:1}
+.swr.armed .sw-bg{background:#5A2028;color:#FFD2D2}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -327,7 +332,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.18';
+const APP_VERSION = '1.19';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -798,7 +803,7 @@ function viewToday(W){
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
     if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+' sets ✓')).join('') : '');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
-    h += curX.map(x => row(x, W)).join('');
+    h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
   h += '</div>';
@@ -1465,6 +1470,26 @@ document.addEventListener('pointerdown', e => {
     }, 220);
   }, 500);
 });
+// Swipe left on a row in today's list to remove it from today
+let sw = null, swJust = 0;
+document.addEventListener('pointerdown', e => {
+  const w = e.target.closest && e.target.closest('.swr'); if (!w || e.button > 0) return;
+  sw = {w, x:e.clientX, y:e.clientY, dx:0, on:false, row:w.querySelector('.xr')};
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (dx < -12 && Math.abs(dx) > Math.abs(dy)) { sw.on = true; cancelHold(); sw.w.classList.add('swiping'); } else return; }
+  sw.dx = Math.min(0, dx); sw.row.style.transform = 'translateX('+sw.dx+'px)';
+  sw.w.classList.toggle('armed', sw.dx < -110);
+});
+function endSwipe(){
+  if (!sw) return; const s0 = sw; sw = null; if (!s0.on) return; swJust = Date.now();
+  s0.w.classList.remove('swiping');
+  if (s0.dx < -110) { s0.row.style.transition = 'transform .18s ease-out'; s0.row.style.transform = 'translateX(-110%)'; try { navigator.vibrate && navigator.vibrate(15); } catch(e){} setTimeout(() => removeToday(s0.w.dataset.sw), 170); }
+  else { s0.row.style.transition = 'transform .2s ease-out'; s0.row.style.transform = ''; s0.w.classList.remove('armed'); setTimeout(() => { s0.row.style.transition = ''; }, 220); }
+}
+document.addEventListener('pointerup', endSwipe); document.addEventListener('pointercancel', endSwipe);
+document.addEventListener('click', e => { if (Date.now() - swJust < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 function cancelHold(){ if (hold) { clearTimeout(hold.t); hold.c.classList.remove('holding'); hold = null; } }
 document.addEventListener('pointerup', cancelHold);
 document.addEventListener('pointercancel', cancelHold);
