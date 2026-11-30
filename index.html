@@ -391,7 +391,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.32';
+const APP_VERSION = '1.33';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -808,7 +808,6 @@ function focusCard(W, inToday){
   const where = st.equip !== 'All' ? st.equip : '';
   h += rows.map(r => { const left = r.t - r.d, done = left <= 0;
     return '<button class="frow" data-a="focus-open" data-v="'+esc(r.p.id)+'"><span class="ftag">'+ptags([r.p.id])+'</span><span class="fname">'+esc(r.p.name)+'</span><span class="fbar"><i style="width:'+Math.round(r.f*100)+'%;background:'+(done?'#7FD1A8':'#FFB08A')+'"></i></span><span class="fn'+(done?' ok':'')+'">'+(done ? '✓' : left+' left')+'</span></button>'; }).join('');
-  if (due.length) h += '<div class="fdue"><span class="fdk">Do next'+(where ? ' · '+where : '')+'</span>'+dueH+'</div>';
   return h + '</div>';
 }
 function weekProt(W){
@@ -1588,6 +1587,23 @@ document.addEventListener('pointerdown', e => {
     }, 220);
   }, 500);
 });
+// Swipe down on any sheet to close it (when it's scrolled to the top)
+let sd = null;
+function sdStart(x, y, t){ const sh = t.closest && t.closest('.sheet'); if (!sh || (t.closest('input,textarea'))) return; sd = {sh, y0:y, x0:x, dy:0, on:false, top:sh.scrollTop}; }
+function sdMove(x, y, ev){ if (!sd) return false; const dy = y - sd.y0, dx = x - sd.x0;
+  if (!sd.on) { if (sd.sh.scrollTop > 0 || sd.top > 0) { sd = null; return false; } if (dy > 10 && dy > Math.abs(dx)) { sd.on = true; cancelHold(); sd.sh.style.transition = 'none'; } else if (dy < -6 || Math.abs(dx) > 12) { sd = null; return false; } else return false; }
+  sd.dy = Math.max(0, dy); sd.sh.style.transform = 'translateY('+sd.dy+'px)'; const bg = sd.sh.closest('.sheet-bg'); if (bg) bg.style.background = 'rgba(0,0,0,'+Math.max(0.1, 0.55 - sd.dy/600)+')'; if (ev && ev.cancelable) ev.preventDefault(); return true; }
+function sdEnd(){ if (!sd) return; const s0 = sd; sd = null; if (!s0.on) return; swJust = Date.now();
+  const bg = s0.sh.closest('.sheet-bg');
+  if (s0.dy > 110) { s0.sh.style.transition = 'transform .18s ease-in'; s0.sh.style.transform = 'translateY(100%)'; setTimeout(() => { if (bg) bg.click(); }, 170); }
+  else { s0.sh.style.transition = 'transform .2s ease-out'; s0.sh.style.transform = ''; if (bg) bg.style.background = ''; } }
+document.addEventListener('touchstart', e => { const t = e.touches[0]; sdStart(t.clientX, t.clientY, e.target); }, {passive:true});
+document.addEventListener('touchmove', e => { const t = e.touches[0]; sdMove(t.clientX, t.clientY, e); }, {passive:false});
+document.addEventListener('touchend', sdEnd); document.addEventListener('touchcancel', sdEnd);
+document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') sdStart(e.clientX, e.clientY, e.target); });
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') sdMove(e.clientX, e.clientY, e); });
+document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') sdEnd(); });
+
 // Swipe left on a row in today's list to remove it from today
 let sw = null, swJust = 0;
 document.addEventListener('pointerdown', e => {
@@ -1607,7 +1623,7 @@ function endSwipe(){
   else { s0.row.style.transition = 'transform .2s ease-out'; s0.row.style.transform = ''; s0.w.classList.remove('armed'); setTimeout(() => { s0.row.style.transition = ''; }, 220); }
 }
 document.addEventListener('pointerup', endSwipe); document.addEventListener('pointercancel', endSwipe);
-document.addEventListener('click', e => { if (Date.now() - swJust < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('click', e => { if (Date.now() - swJust < 350 && !(e.target.classList && e.target.classList.contains('sheet-bg'))) { e.stopPropagation(); e.preventDefault(); } }, true);
 function cancelHold(){ if (hold) { clearTimeout(hold.t); hold.c.classList.remove('holding'); hold = null; } }
 document.addEventListener('pointerup', cancelHold);
 document.addEventListener('pointercancel', cancelHold);
