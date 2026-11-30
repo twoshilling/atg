@@ -261,6 +261,14 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .wonrow button.won i{background:#7FD1A8}
 .wonrow button.today i{box-shadow:0 0 0 1.5px #8B819A}
 .wonrow button[disabled]{opacity:.5}
+.hero{display:flex;align-items:center;gap:18px}
+.hring{position:relative;width:96px;height:96px;flex-shrink:0}
+.hnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif}
+.hnum b{font-size:30px;font-weight:700;letter-spacing:-.5px}.hnum i{font-style:normal;font-size:15px;color:var(--muted);font-weight:600;margin-left:1px;margin-top:8px}
+.hk{font-size:20px;font-weight:600}
+.hs{font-size:13px;color:var(--soft);margin-top:3px}
+.hl{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:4px;margin-top:10px;font-size:12px;color:var(--muted)}.hl b{color:var(--text);font-weight:600}.hl b.ok{color:#7FD1A8}.hl em{font-style:normal;color:#5E5470}
+.wonrow{margin-top:8px}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -353,7 +361,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.29';
+const APP_VERSION = '1.30';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -766,13 +774,16 @@ function viewToday(W){
   const maxDay = Math.max(10, ...W.perDay);
   let h = '<div class="dateline">'+DAYFULL[W.todayIdx]+' '+now.getDate()+' '+MON[now.getMonth()]+'</div>';
   const RS = rehabStats(W); const tdR = RS.perDayR[W.todayIdx]; const tpct = Math.min(100, Math.round(tdR / RS.daily * 100)); const won = tdR >= RS.daily;
-  h += '<div class="wcard"><div class="row-between" style="align-items:center">'+
-    '<div><div class="small" style="color:var(--soft);font-size:13px;margin-bottom:6px">'+(won ? 'Day won ✓' : 'Today\'s minimum')+'</div><div class="bignum">'+tdR+'<span style="font-size:24px;color:var(--muted);font-weight:600"> / '+RS.daily+'</span></div><div class="small" style="color:var(--soft);margin-top:6px;font-size:13px">rehab sets · about 15 minutes</div></div>'+
-    '<div style="position:relative;width:64px;height:64px;flex-shrink:0"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2A2436" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="'+(won?'#7FD1A8':'#FFB08A')+'" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+Math.round(c64*tpct/100)+' '+Math.round(c64)+'"'+(tdR?'':' opacity="0"')+' transform="rotate(-90 32 32)"/></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">'+(won ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : tpct+'%')+'</span></div></div>'+
-    '<div class="wstats"><div><b>'+RS.won+'<i> of 5</i></b><span>Days won</span></div><div><b>'+RS.done+'<i> / '+RS.min+'</i></b><span>Rehab · full '+RS.full+'</span><em><u style="width:'+Math.min(100, RS.done/RS.full*100)+'%"></u><s style="left:'+(RS.min/RS.full*100)+'%"></s></em></div><div><b>'+RS.musDone+'<i> / '+RS.mus+'</i></b><span>Muscle · bonus</span></div></div>'+
+  { const R2 = 38, cR = 2*Math.PI*R2;
+  h += '<div class="wcard"><div class="hero">'+
+    '<div class="hring"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="'+R2+'" fill="none" stroke="#2A2436" stroke-width="8"/><circle cx="48" cy="48" r="'+R2+'" fill="none" stroke="'+(won?'#7FD1A8':'#FFB08A')+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(cR*tpct/100).toFixed(1)+' '+cR.toFixed(1)+'"'+(tdR?'':' opacity="0"')+' transform="rotate(-90 48 48)"/></svg>'+
+      '<span class="hnum">'+(won ? '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>'+tdR+'</b><i>/'+RS.daily+'</i>')+'</span></div>'+
+    '<div style="flex:1;min-width:0"><div class="hk">'+(won ? 'Day won' : 'Today\'s minimum')+'</div><div class="hs">'+(won ? tdR+' rehab sets done' : 'about 15 min of rehab')+'</div>'+
+      '<div class="hl"><span>Rehab <b'+(RS.done >= RS.min ? ' class="ok"' : '')+'>'+RS.done+' of '+RS.min+'</b><em>/'+RS.full+'</em></span><span>Muscle <b>'+RS.musDone+' of '+RS.mus+'</b> bonus</span></div></div></div>'+
+    '<div class="row-between" style="margin-top:16px;align-items:baseline"><span class="small" style="color:var(--soft);font-weight:600">This week</span><span class="small muted">'+RS.won+' of 5 days won</span></div>'+
     '<div class="wonrow">'+DAYN.map((d,i) => { const dd = new Date(ws); dd.setDate(dd.getDate()+i); const k = dkey(dd); const future = i > W.todayIdx; const n = RS.perDayR[i]; const w = n >= RS.daily;
       return '<button class="'+(i===W.todayIdx?'today ':'')+(w?'won':n?'part':'')+'" '+(future?'disabled ':'')+'aria-label="'+DAYN[i]+' '+dd.getDate()+' '+MON[dd.getMonth()]+': '+n+' rehab sets'+(w?', won':'')+'" data-a="day" data-v="'+k+'"><span>'+d[0]+'</span><i>'+(w ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#120F18" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '')+'</i></button>'; }).join('')+'</div>'+
-    weekProt(W)+streakChip()+'</div>';
+    streakChip()+'</div>'; }
   if (!storageOk) h += '<div class="note warn" style="margin-top:16px">This browser isn\'t letting the app save. Sets you log will be lost when you close it.</div>';
   h += backupNudge();
   h += wrapCard();
