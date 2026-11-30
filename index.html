@@ -308,6 +308,13 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .add3{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 12px 12px 16px;border-radius:16px;border:1.5px dashed #3A3249}
 .add3-t{font-size:15px;font-weight:600}.add3-s{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .add3-b{height:38px;padding:0 20px;border-radius:19px;border:none;background:#F4EFF8;color:#120F18;font-size:14px;font-weight:700;flex-shrink:0}
+.addone{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:16px;border:1.5px dashed #3A3249;background:none;color:var(--text)}
+.addone-p{width:32px;height:32px;border-radius:16px;background:#231E2E;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--soft);flex-shrink:0}
+.addone-t{display:block;font-size:15px;font-weight:600}.addone-s{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addone:active{background:#1B1724}
+.aoA{display:flex;justify-content:center;margin-top:14px}.aoA button{height:34px;padding:0 16px;border-radius:17px;border:1px solid #3A3249;background:none;color:var(--soft);font-size:13px;font-weight:600}
+.aoB{display:flex;align-items:center;gap:8px;margin-top:12px;padding:6px 2px;border:none;background:none;color:var(--muted);font-size:13px;font-weight:500}.aoB b{width:24px;height:24px;border-radius:12px;background:#231E2E;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);font-size:16px;font-weight:600}
+.aoC{display:flex;justify-content:center;margin-top:12px}.aoC button{width:40px;height:40px;border-radius:20px;border:1.5px dashed #4A4058;background:none;color:var(--soft);font-size:22px;line-height:1}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -400,7 +407,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.38';
+const APP_VERSION = '1.39';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -828,7 +835,10 @@ function weekProt(W){
     const left = protLeft(p, W); const sel = st.prot === p.id;
     return '<button class="'+(sel?'sel':'')+(left?'':' done')+'" aria-pressed="'+sel+'" aria-label="'+esc(p.name)+': '+(left ? left+' sets left' : 'done')+'. Tap to filter" data-a="prot" data-v="'+esc(p.id)+'"><b style="color:'+(sel ? '#120F18' : TAGC[p.id])+'">'+TAGL[p.id]+'</b>'+(left || '✓')+'</button>'; }).join('')+'</div>';
 }
-function add3Box(nextIds, nextMin){ return nextIds.length ? '<div class="add3"><div style="flex:1;min-width:0"><div class="add3-t">Add '+nextIds.length+' more?</div><div class="add3-s">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div><button class="add3-b" data-a="batch-next">Yes</button></div>' : ''; }
+function add3Box(nextIds, nextMin){ if (!nextIds.length) return ''; const id = nextIds[0]; const v = 'C';
+  if (v === 'A') return '<div class="aoA"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'">+ Add another</button></div>';
+  if (v === 'B') return '<button class="aoB" data-a="add-one" data-v="'+id+'"><b>+</b> Next: '+esc(E[id].n)+'</button>';
+  return '<div class="aoC"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'">+</button></div>'; }
 function viewToday(W){
   const now = new Date(); const ws = weekStart(now);
   const pct = W.target ? Math.round(W.done/W.target*100) : 0;
@@ -865,15 +875,14 @@ function viewToday(W){
 
   // the day's queue, served three at a time
   const queue = buildQueue(W, match);
-  const chunks = batchesOf(queue);
-  const b = Math.min(ds.batch, chunks.length);
+  const b = 0;
   const find = id => W.ex.find(x => x.id === id) || (E[id] ? computeOne(id, W) : null);
-  let cur = (chunks[b] || []).slice();
-  const ab = id => ds.ab[id] === undefined ? b : Math.min(ds.ab[id], b);
-  ds.added.forEach(id => { if (ab(id) === b && cur.indexOf(id) === -1 && !chunks.slice(0, b).some(ch => ch.indexOf(id) !== -1) && E[id] && !E[id].hidden) cur.push(id); });
+  // today's list: starts with the first 3 picks; you add one at a time, and removing doesn't refill
+  if (!Array.isArray(ds.list)) { ds.list = queue.slice(0, 3).sort(byPos).concat(ds.added.filter(id => queue.slice(0,3).indexOf(id) === -1)); saveDay(ds); }
+  const cur = ds.list.filter(id => E[id] && !E[id].hidden);
   const curX = cur.map(find).filter(Boolean);
-  const prevX = chunks.slice(0, b).flat().concat(ds.added.filter(id => ab(id) < b && E[id] && !E[id].hidden)).map(find).filter(Boolean);
-  const nextIds = (chunks[b+1] || []).filter(id => !itemDone(find(id), W));
+  const prevX = [];
+  const nextIds = queue.filter(id => ds.list.indexOf(id) === -1 && !itemDone(find(id), W) && !blockedToday(id, W, ds.list)).slice(0, 1);
   const curDone = curX.length > 0 && curX.every(x => itemDone(x, W));
   const remSets = curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)), 0);
   const remMin = Math.max(1, Math.round(curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)) * setTime(x.id), 0) / 60));
@@ -920,7 +929,7 @@ function viewToday(W){
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
     h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
-    if (curX.every(x => (W.tdy[x.id] || 0) >= 1)) h += add3Box(nextIds, nextMin);
+    h += add3Box(nextIds, nextMin);
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
   h += '</div>';
@@ -958,9 +967,8 @@ function computeOne(id, W){ const t = T[id]; const d = W.wk[id] || 0; return {id
 
 // ---------- ··· menu ----------
 function inCurrentBatch(id){
-  const W = computeWeek(); const ds = dayState(W.today); if (ds.ended || !st.up) return false;
-  const chunks = batchesOf(st.up.ids); const b = Math.min(ds.batch, chunks.length); const cur = (chunks[b] || []).concat(ds.added.filter(z => (ds.ab[z] === undefined ? b : ds.ab[z]) >= b));
-  return cur.indexOf(id) !== -1;
+  const W = computeWeek(); const ds = dayState(W.today); if (ds.ended) return false;
+  return (ds.list || []).indexOf(id) !== -1;
 }
 function openMenu(id, view){ st.menu = {id, view:view || 'main', confirm:false}; renderMenu(); }
 function closeMenu(){ st.menu = null; renderMenu(); }
@@ -1000,16 +1008,17 @@ function removeToday(id){
   const today = dkey(new Date()); const ds = dayState(today);
   const idx = st.up ? st.up.ids.indexOf(id) : -1;
   if (idx !== -1) { st.up.ids.splice(idx, 1); writeJSON('atg-up', st.up); }
-  const ai = ds.added.indexOf(id); if (ai !== -1) { ds.added.splice(ai, 1); saveDay(ds); }
+  const ai = ds.added.indexOf(id); if (ai !== -1) ds.added.splice(ai, 1);
+  const li = (ds.list || []).indexOf(id); if (li !== -1) ds.list.splice(li, 1); saveDay(ds);
   const sk = skippedToday(today); if (sk.indexOf(id) === -1) sk.push(id); writeJSON('atg-skip', {date:today, ids:sk});
-  lastRemoved = {id, idx, added: ai !== -1};
+  lastRemoved = {id, idx, added: ai !== -1, li};
   closeMenu(); render(); toast('Removed from today', {undoRemove:true});
 }
 let lastRemoved = null;
 function undoRemove(){
   if (!lastRemoved) return; const today = dkey(new Date()); const r = lastRemoved; lastRemoved = null;
   if (r.idx !== -1 && st.up) { st.up.ids.splice(r.idx, 0, r.id); writeJSON('atg-up', st.up); }
-  if (r.added) { const ds = dayState(today); ds.added.push(r.id); saveDay(ds); }
+  { const ds = dayState(today); if (r.added) ds.added.push(r.id); if (r.li !== -1 && ds.list && ds.list.indexOf(r.id) === -1) ds.list.splice(r.li, 0, r.id); saveDay(ds); }
   const sk = skippedToday(today).filter(z => z !== r.id); writeJSON('atg-skip', {date:today, ids:sk});
   st.swapIn = r.id; render(); setTimeout(() => { st.swapIn = null; }, 600); toast('Back on today\'s list');
 }
@@ -1017,8 +1026,7 @@ function undoRemove(){
 // ---------- Add to today, and custom exercises ----------
 function openAdd(){ st.add = {q:'', view:'list', err:'', area:'All', eq:st.equip, f:{n:'', k:'reps', sets:3, r:10, t:30, s:false, l:false, q:st.equip === 'Gym' ? 'Gym' : 'Home', prot:null}}; renderAdd(); }
 function closeAdd(){ st.add = null; document.getElementById('add-root').innerHTML = ''; }
-function curBatchSet(){ const W = computeWeek(); const ds = dayState(W.today); const ids = st.up ? st.up.ids : []; const ch = batchesOf(ids); const b = Math.min(ds.batch, ch.length);
-  return new Set((ch[b] || []).concat(ds.added).filter(id => !(ds.ended))); }
+function curBatchSet(){ const W = computeWeek(); const ds = dayState(W.today); return new Set(ds.ended ? [] : (ds.list || [])); }
 function addMatch(id){ const a = st.add; return (a.eq === 'All' || E[id].q === a.eq) && (a.area === 'All' || E[id].a === a.area); }
 function addCandidates(W){
   const busy = curBatchSet();
@@ -1081,7 +1089,7 @@ function renderAdd(){
 function joinToday(id){
   const today = dkey(new Date()); const ds = dayState(today);
   if (curBatchSet().has(id) && !ds.ended) return false;
-  ds.ended = false;
+  ds.ended = false; if (!Array.isArray(ds.list)) ds.list = []; if (ds.list.indexOf(id) === -1) ds.list.push(id);
   if (st.up) { const ch = batchesOf(st.up.ids); const b = Math.min(ds.batch, ch.length); const later = ch.slice(b+1).flat(); if (later.indexOf(id) !== -1) { st.up.ids = st.up.ids.filter(z => z !== id); writeJSON('atg-up', st.up); } }
   if (ds.added.indexOf(id) === -1) ds.added.push(id); ds.ab[id] = ds.batch;
   const sk = skippedToday(today).filter(z => z !== id); writeJSON('atg-skip', {date:today, ids:sk});
@@ -1545,8 +1553,9 @@ function openSwap(outId, all){
 }
 function doSwap(outId, inId){
   if (!st.up) return;
-  const i = st.up.ids.indexOf(outId); if (i === -1) return;
+  const i = st.up.ids.indexOf(outId); if (i === -1) { const ds = dayState(dkey(new Date())); const li = (ds.list || []).indexOf(outId); if (li === -1) return; ds.list[li] = inId; saveDay(ds); const sk = skippedToday(ds.date); if (sk.indexOf(outId) === -1) sk.push(outId); writeJSON('atg-skip', {date:ds.date, ids:sk}); st.swapIn = inId; document.getElementById('swap-root').innerHTML = ''; render(); toast('Swapped in '+E[inId].n); setTimeout(() => { st.swapIn = null; }, 600); return; }
   st.up.ids[i] = inId; writeJSON('atg-up', st.up);
+  { const ds = dayState(dkey(new Date())); const li = (ds.list || []).indexOf(outId); if (li !== -1) { ds.list[li] = inId; saveDay(ds); } }
   const today = dkey(new Date()); const sk = skippedToday(today); if (sk.indexOf(outId) === -1) sk.push(outId); writeJSON('atg-skip', {date:today, ids:sk});
   st.swapIn = inId; document.getElementById('swap-root').innerHTML = '';
   render(); toast('Swapped in '+E[inId].n);
@@ -1758,9 +1767,9 @@ document.addEventListener('click', ev => {
     case 'undo-rm': undoRemove(); break;
     case 'cust-hide-ask': st.menu.confirm = true; renderMenu(); break;
     case 'cust-hide': { const c = customs.find(z => z.id === v); if (c) { c.hidden = true; saveCustoms(); applyCustoms(); buildT(); } const today = dkey(new Date()); const ds = dayState(today); ds.added = ds.added.filter(z => z !== v); saveDay(ds); if (st.up) { st.up.ids = st.up.ids.filter(z => z !== v); writeJSON('atg-up', st.up); } closeMenu(); render(); toast('Custom exercise deleted'); break; }
-    case 'batch-next': { const ds = dayState(dkey(new Date())); ds.batch++; ds.ended = false; saveDay(ds); render(); break; }
+    case 'batch-next': case 'add-one': { if (v && E[v]) { joinToday(v); st.swapIn = v; render(); setTimeout(() => { st.swapIn = null; }, 600); } break; }
     case 'day-end': { const ds = dayState(dkey(new Date())); ds.ended = true; saveDay(ds); render(); window.scrollTo({top:0, behavior:'smooth'}); break; }
-    case 'day-resume': { const ds = dayState(dkey(new Date())); ds.ended = false; ds.batch++; saveDay(ds); render(); break; }
+    case 'day-resume': { const ds = dayState(dkey(new Date())); ds.ended = false; saveDay(ds); render(); break; }
     case 'prev-toggle': st.showPrev = !st.showPrev; render(); break;
     case 'add-open': openAdd(); break;
     case 'focus-open': { st.open[v] = true; render(); const g = document.querySelector('.grp[data-v="'+v+'"]'); if (g) g.scrollIntoView({behavior:'smooth', block:'start'}); break; }
