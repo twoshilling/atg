@@ -397,7 +397,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.35';
+const APP_VERSION = '1.36';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -871,6 +871,10 @@ function viewToday(W){
   const prevX = chunks.slice(0, b).flat().concat(ds.added.filter(id => ab(id) < b && E[id] && !E[id].hidden)).map(find).filter(Boolean);
   const nextIds = (chunks[b+1] || []).filter(id => !itemDone(find(id), W));
   const curDone = curX.length > 0 && curX.every(x => itemDone(x, W));
+  // no "3 more" offer: once a batch is done and today's minimum isn't met yet, the next 3 just appear
+  if (curDone && !ds.ended && nextIds.length && rehabStats(W).perDayR[W.todayIdx] < rehabStats(W).daily && !(viewToday._d > 5)) {
+    ds.batch++; saveDay(ds); viewToday._d = (viewToday._d || 0) + 1; try { return viewToday(W); } finally { viewToday._d--; }
+  }
   const remSets = curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)), 0);
   const remMin = Math.max(1, Math.round(curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)) * setTime(x.id), 0) / 60));
   const setsToday = Object.keys(W.tl).reduce((s,id) => s + W.tl[id].length, 0);
@@ -898,6 +902,9 @@ function viewToday(W){
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
       prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
+  } else if (curDone && nextIds.length) {
+    // batch done but today's minimum isn't: go straight to the next 3 (no offer card)
+    ds.batch = b + 1; saveDay(ds); return viewToday(W);
   } else if (curDone) {
     if (b === 0 && nextIds.length) {
       // D1 · first batch done: the offer
@@ -929,6 +936,7 @@ function viewToday(W){
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
     if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('') : '');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
+    const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
     h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
