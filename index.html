@@ -269,6 +269,36 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .hs{font-size:13px;color:var(--soft);margin-top:3px}
 .hl{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:4px;margin-top:10px;font-size:12px;color:var(--muted)}.hl b{color:var(--text);font-weight:600}.hl b.ok{color:#7FD1A8}.hl em{font-style:normal;color:#5E5470}
 .wonrow{margin-top:8px}
+.fcard{margin-top:22px;background:var(--card);border-radius:20px;padding:16px 16px 10px}
+.fk{font-size:16px;font-weight:600}
+.frow{width:100%;display:flex;align-items:center;gap:10px;padding:11px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left}
+.frow:last-of-type{border-bottom:none}
+.ftag{width:22px;display:flex}.ftag .ptag{margin-left:0}
+.fname{width:76px;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar{flex:1;height:6px;border-radius:3px;background:#2A2436;overflow:hidden}.fbar i{display:block;height:100%;border-radius:3px}
+.fn{width:52px;text-align:right;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}.fn.ok{color:#7FD1A8;font-weight:700}
+.fdue{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 0 6px;border-top:1px solid var(--line);margin-top:2px}
+.fdk{font-size:12px;color:var(--muted);margin-right:2px}
+.fchip{height:30px;padding:0 10px;border-radius:15px;border:1px solid #3A3249;background:none;color:var(--soft);font-size:12px;font-weight:600}.fchip em{font-style:normal;color:#F7C873;margin-left:3px}
+.odot{display:inline-block;width:5px;height:5px;border-radius:3px;background:#F7C873;margin-right:5px;vertical-align:1px}
+.fk2{font-size:14px;font-weight:600;color:var(--soft)}
+.fA{margin-top:20px}
+.fAh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.fAc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fAchip{background:var(--card);border:none;border-radius:12px;padding:9px 8px 8px;color:var(--text);text-align:left}
+.fAchip span{display:flex;align-items:baseline;gap:5px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.fAchip b{font-size:10px}
+.fAchip.ok span{color:#7FD1A8}
+.fAchip i{display:block;height:3px;border-radius:2px;background:#2A2436;margin-top:7px;overflow:hidden}.fAchip i u{display:block;height:100%;background:var(--accent);border-radius:2px}
+.fAchip.ok i u{background:#7FD1A8}
+.fAd{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fB{margin-top:20px;padding:12px 14px;border-radius:16px;background:var(--card)}
+.fBmain{display:flex;align-items:center;gap:2px;background:none;border:none;padding:0;color:var(--text);font-size:15px;font-weight:600;margin-top:3px}
+.fBmain .ptag{margin-left:0;margin-right:6px}
+.fBd{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.fBlink{background:none;border:none;padding:0;color:var(--soft);font-size:12px;font-weight:600}.fBlink em{font-style:normal;color:#F7C873}
+.fC .frow{padding:7px 0;border-bottom:none}.fC .fname{font-size:13px}.fC{padding:12px 14px 8px}.fC .fk{font-size:14px;color:var(--soft)}
+.fC .fdue{padding:8px 0 4px}
+.fct{display:inline-flex;gap:3px;margin-left:6px}.fct b{font-size:10px;font-weight:700}
 /* v4 */
 .seg button.on,.effort button.on,.sides button.on,.lc.on,.ef.on{background:#F4EFF8;color:#120F18}
 .btn{background:#F4EFF8;color:#120F18}
@@ -361,7 +391,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.30';
+const APP_VERSION = '1.31';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -759,6 +789,27 @@ function buildQueue(W, match){
 function batchesOf(ids){ const out = []; for (let i = 0; i < ids.length; i += 3) out.push(ids.slice(i, i+3).sort(byPos)); return out; }
 
 function protLeft(p, W){ const x = W.prot[p.id]; return p.id === 'Muscle' ? Math.max(0, x.t - x.d) : p.items.reduce((s2,[id,w]) => w > 0 && E[id] && !E[id].hidden ? s2 + Math.max(0, Math.min(w, minWeek(id)) - (W.wk[id] || 0)) : s2, 0); }
+function protMin(p, W){ let t = 0, d = 0; p.items.forEach(([id,w]) => { if (!(w > 0) || !E[id] || E[id].hidden) return; const m = Math.min(w, minWeek(id)); t += m; d += Math.min(m, W.wk[id] || 0); }); return {t, d}; }
+function focusCard(W, inToday){
+  const rows = P.filter(p => p.id !== 'Muscle').map(p => { const m = protMin(p, W); return {p, t:m.t, d:m.d, f:m.t ? m.d/m.t : 1}; }).filter(r => r.t > 0).sort((a,b) => a.f - b.f);
+  // priorities: most overdue first (5+ days), then the most cross-protocol benefit
+  const nP = x => x.tags.length;
+  const overdue = x => x.since !== null && x.since >= 5;
+  const due = W.ex.filter(x => isRehab(x.id) && !x.optional && x.done < minWeek(x.id) && !(W.tdy[x.id] > 0) && inToday.indexOf(x.id) === -1 && !blockedToday(x.id, W, inToday) && !(x.since === 1 && T[x.id].ideal.times <= 3))
+    .sort((a,b) => (overdue(b) - overdue(a)) || (overdue(a) ? b.since - a.since : 0) || (nP(b) - nP(a)) || ((b.since===null?99:b.since) - (a.since===null?99:a.since)))
+    .slice(0,3);
+  const fv = 'C';
+  const dueH = due.length ? due.map(x => '<button class="fchip" aria-label="Add '+esc(x.name)+' to today" data-a="add-pick" data-v="'+x.id+'">'+esc(x.name)+(overdue(x) ? ' <em>'+x.since+'d</em>' : '<span class="fct">'+x.tags.map(p => '<b style="color:'+TAGC[p]+'">'+TAGL[p]+'</b>').join('')+'</span>')+'</button>').join('') : '';
+  if (fv === 'A') { let h = '<div class="fA"><div class="fAh"><span class="fk2">Focus this week</span>'+(due.length ? '<span class="small muted"><b class="odot"></b>'+due.length+' overdue</span>' : '')+'</div><div class="fAc">'+rows.map(r => { const left = r.t - r.d, done = left <= 0;
+      return '<button class="fAchip'+(done?' ok':'')+'" data-a="focus-open" data-v="'+esc(r.p.id)+'"><span><b style="color:'+TAGC[r.p.id]+'">'+TAGL[r.p.id]+'</b>'+(done ? '✓' : left)+'</span><i><u style="width:'+Math.round(r.f*100)+'%"></u></i></button>'; }).join('')+'</div>'+(due.length ? '<div class="fAd">'+dueH+'</div>' : '')+'</div>'; return h; }
+  if (fv === 'B') { const top = rows[0]; let h = '<div class="fB"><div class="fBl"><span class="small muted">Focus this week</span><button class="fBmain" data-a="focus-open" data-v="'+esc(top.p.id)+'">'+ptags([top.p.id])+' '+esc(top.p.name)+' <span class="muted" style="font-weight:500">· '+(top.t-top.d)+' to minimum</span></button></div>'+
+      (due.length ? '<div class="fBd"><b class="odot"></b>'+due.map(x => '<button class="fBlink" data-a="add-pick" data-v="'+x.id+'">'+esc(x.name)+' <em>'+x.since+'d</em></button>').join('<span class="muted"> · </span>')+'</div>' : '')+'</div>'; return h; }
+  let h = '<div class="fcard fC"><div class="row-between" style="align-items:baseline"><span class="fk">Focus this week</span><span class="small muted">to minimum</span></div>';
+  h += rows.map(r => { const left = r.t - r.d, done = left <= 0;
+    return '<button class="frow" data-a="focus-open" data-v="'+esc(r.p.id)+'"><span class="ftag">'+ptags([r.p.id])+'</span><span class="fname">'+esc(r.p.name)+'</span><span class="fbar"><i style="width:'+Math.round(r.f*100)+'%;background:'+(done?'#7FD1A8':'#FFB08A')+'"></i></span><span class="fn'+(done?' ok':'')+'">'+(done ? '✓' : left+' left')+'</span></button>'; }).join('');
+  if (due.length) h += '<div class="fdue"><span class="fdk">Do next</span>'+dueH+'</div>';
+  return h + '</div>';
+}
 function weekProt(W){
   return '<div class="wpC">'+P.map(p => { const x = W.prot[p.id];
     const left = protLeft(p, W); const sel = st.prot === p.id;
@@ -778,8 +829,8 @@ function viewToday(W){
   h += '<div class="wcard"><div class="hero">'+
     '<div class="hring"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="'+R2+'" fill="none" stroke="#2A2436" stroke-width="8"/><circle cx="48" cy="48" r="'+R2+'" fill="none" stroke="'+(won?'#7FD1A8':'#FFB08A')+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(cR*tpct/100).toFixed(1)+' '+cR.toFixed(1)+'"'+(tdR?'':' opacity="0"')+' transform="rotate(-90 48 48)"/></svg>'+
       '<span class="hnum">'+(won ? '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>'+tdR+'</b><i>/'+RS.daily+'</i>')+'</span></div>'+
-    '<div style="flex:1;min-width:0"><div class="hk">'+(won ? 'Day won' : 'Today\'s minimum')+'</div><div class="hs">'+(won ? tdR+' rehab sets done' : 'about 15 min of rehab')+'</div>'+
-      '<div class="hl"><span>Rehab <b'+(RS.done >= RS.min ? ' class="ok"' : '')+'>'+RS.done+' of '+RS.min+'</b><em>/'+RS.full+'</em></span><span>Muscle <b>'+RS.musDone+' of '+RS.mus+'</b> bonus</span></div></div></div>'+
+    '<div style="flex:1;min-width:0"><div class="hk">'+(won ? 'Day won' : 'Today\'s minimum')+'</div>'+(won ? '<div class="hs">'+tdR+' rehab sets done</div>' : '')+''+
+      '<div class="hl"><span>Rehab <b'+(RS.done >= RS.min ? ' class="ok"' : '')+'>'+RS.done+' of '+RS.min+'</b><em>/'+RS.full+'</em></span><span>Muscle <b>'+RS.musDone+' of '+RS.mus+'</b></span></div></div></div>'+
     '<div class="row-between" style="margin-top:16px;align-items:baseline"><span class="small" style="color:var(--soft);font-weight:600">This week</span><span class="small muted">'+RS.won+' of 5 days won</span></div>'+
     '<div class="wonrow">'+DAYN.map((d,i) => { const dd = new Date(ws); dd.setDate(dd.getDate()+i); const k = dkey(dd); const future = i > W.todayIdx; const n = RS.perDayR[i]; const w = n >= RS.daily;
       return '<button class="'+(i===W.todayIdx?'today ':'')+(w?'won':n?'part':'')+'" '+(future?'disabled ':'')+'aria-label="'+DAYN[i]+' '+dd.getDate()+' '+MON[dd.getMonth()]+': '+n+' rehab sets'+(w?', won':'')+'" data-a="day" data-v="'+k+'"><span>'+d[0]+'</span><i>'+(w ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#120F18" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '')+'</i></button>'; }).join('')+'</div>'+
@@ -874,6 +925,7 @@ function viewToday(W){
   h += '</div>';
 
   // This week: protocol rings, then everything else grouped by protocol
+  h += focusCard(W, curX.map(x => x.id));
   h += '<div class="section"><h2 style="font-size:18px;margin-bottom:4px">Everything else this week</h2>';
   const inToday = new Set(curX.map(x => x.id));
   P.filter(p => !st.prot || p.id === st.prot).forEach(p => {
@@ -1687,6 +1739,7 @@ document.addEventListener('click', ev => {
     case 'day-resume': { const ds = dayState(dkey(new Date())); ds.ended = false; ds.batch++; saveDay(ds); render(); break; }
     case 'prev-toggle': st.showPrev = !st.showPrev; render(); break;
     case 'add-open': openAdd(); break;
+    case 'focus-open': { st.open[v] = true; render(); const g = document.querySelector('.grp[data-v="'+v+'"]'); if (g) g.scrollIntoView({behavior:'smooth', block:'start'}); break; }
     case 'new-custom': openAdd(); st.add.view = 'custom'; st.add.direct = true; renderAdd(); setTimeout(() => { const i = document.getElementById('cn'); if (i) i.focus(); }, 50); break;
     case 'add-close': closeAdd(); break;
     case 'af-area': st.add.area = v; renderAdd(); break;
