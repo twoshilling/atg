@@ -410,7 +410,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.42';
+const APP_VERSION = '1.43';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -422,12 +422,11 @@ const E = {
   qlbackext:{n:'QL stretch, bench',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
   splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1,ht:1},
   goodmorn:{n:'Seated goodmorning',a:'Back',q:'Home',k:'reps',r:12,l:1},
-  couch:{n:'Couch stretch',a:'Hips',q:'Home',k:'time',t:60,s:1},
+  couch:{n:'Couch stretch',a:'Hips',q:'Home',k:'reps',r:20,s:1,hold:60},
   pigeon:{n:'Pigeon',a:'Hips',q:'Home',k:'reps',r:20,s:1},
   butterfly:{n:'Loaded butterfly',a:'Groin',q:'Home',k:'reps',r:20,l:1},
   hiprot:{n:'Internal and external hip rotation',a:'Hips',q:'Home',k:'time',t:60,s:1},
   sled:{n:'Adductor sled',a:'Groin',q:'Gym',k:'time',t:600,l:1},
-  couchpulse:{n:'Couch stretch pulse',a:'Hips',q:'Home',k:'reps',r:20,s:1},
   rdl:{n:'Romanian deadlift',a:'Legs',q:'Gym',k:'reps',r:10,l:1},
   cph:{n:'Copenhagen plank',a:'Groin',q:'Home',k:'time',t:30,s:1},
   pancake:{n:'Pancake pulse',a:'Groin',q:'Home',k:'reps',r:20,l:1},
@@ -462,16 +461,16 @@ const AREAS = ['Hips','Groin','Legs','Back','Shoulders','Chest','Arms'];
 const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
-    ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 1 min/side'],
+    ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
     ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 1 min/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]]]},
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
-    ['couchpulse',6,3,'3 × 20/side · Mon, Fri'],['rdl',4,4,'4 × 20 · Wed'],['cph',0,4,'4 × 30s/side · Wed · optional'],
+    ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',4,4,'4 × 20 · Wed'],['cph',0,4,'4 × 30s/side · Wed · optional'],
     ['goodmorn',3,3,'3 × 20 · Mon'],['pancake',3,3,'3 × 20 · Wed'],['splitsq',3,3,'3 × 8/side · Fri']],
-   plan:[['Mon',[['sled','1 × 10 min'],['goodmorn','3 × 20'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couchpulse','3 × 20/side']]],
+   plan:[['Mon',[['sled','1 × 10 min'],['goodmorn','3 × 20'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couch','3 × 20/side']]],
          ['Wed',[['sled','1 × 10 min'],['rdl','4 × 20'],['cph','4 × 30s/side'],['pancake','3 × 20'],['pigeon','3 × 20/side']]],
-         ['Fri',[['sled','1 × 10 min'],['splitsq','3 × 8/side'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couchpulse','3 × 20/side']]]]},
+         ['Fri',[['sled','1 × 10 min'],['splitsq','3 × 8/side'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couch','3 × 20/side']]]]},
   {id:'Shoulder',name:'Shoulder',sub:'2× a week minimum, alternating',items:[
     ['facepull',4,2,'2 × 10'],['er',4,2,'2–3 × 8/side'],['powell',4,2,'2–3 × 8/side'],['trap3',4,2,'2 × 8'],
     ['pullover',4,2,'2 × 12'],['hang',4,2,'2 × to failure'],['ohp',2,2,'2 × up to 8 · workout 1'],['row',2,2,'2 × 10/side · workout 2']],
@@ -540,7 +539,6 @@ const ICONS = {
   splitsq:[31.5,15,'M31 21 L30 35.5 M30.8 24 L32.5 30 L35.5 34.5 M30 35.5 L21 49.5 L10 49.5 L7.5 53','M30 35.5 L46 41 L37 53.2 L43.5 53.2',''],
   cph:[10,40.5,'M14.5 44.5 L31 41.5 M15 45 L15.5 54 L22 54 M31 41.5 L45 46','M31 41.5 L50 37.2','M45 54.5 V38.5 H56 V54.5'],
   couch:[26,16,'M26 22 L26.5 39 M26.2 25.5 L33 33 L39 40 M26.5 39 L40 41.5 L39 53.5 L45 53.5','M26.5 39 L17 53.6 L13.8 36 L12 33.5','M11 54.5 V30'],
-  couchpulse:[26,16,'M26 22 L26.5 39 M26.2 25.5 L33 33 L39 40 M26.5 39 L40 41.5 L39 53.5 L45 53.5','M26.5 39 L17 53.6 L13.8 36 L12 33.5','M11 54.5 V30'],
   hang:[32,16.5,'M29 22 H35 M32 22 V39 M32 39 L30 53 M32 39 L34.5 53','M23.5 10.5 L29 22 M40.5 10.5 L35 22','M13 10 H51',1],
   warmup:[34,14,'M33.5 20 L31 34 M33 23 L40 27 L46 27 M31 34 L36 44 L34.5 53.5 L39.5 53.5','M31 34 L24 43.5 L18.5 53','M48 40 H55 M50 45 H56'],
   backext:[49.5,20,'M14 52 L34 36 M43 27 L46 32 L42 33','M34 36 L46 24','M20 54.5 L36.5 40.5 M28 54.5 V47.5'],
@@ -594,6 +592,12 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.43: Couch stretch pulse merged into Couch stretch
+const MERGED = {couchpulse:'couch'};
+function migrateIds(arr){ const wks = []; (arr || []).forEach(l => { if (l && MERGED[l.ex]) { l.ex = MERGED[l.ex]; wks.push(weekKey(l.date)); } }); return wks; }
+function migrateLists(){ ['atg-up','atg-skip','atg-day'].forEach(k => { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) return; let ch = false;
+  ['ids','list','added'].forEach(f => { if (Array.isArray(o[f])) o[f] = [...new Set(o[f].map(id => { if (MERGED[id]) { ch = true; return MERGED[id]; } return id; }))]; });
+  if (ch) localStorage.setItem(k, JSON.stringify(o)); } catch(e){} }); }
 function clearOldEffort(arr){ const wks = []; arr.forEach(l => { if (l && l.effort !== undefined && !l.rated) { delete l.effort; wks.push(weekKey(l.date)); } }); return wks; }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({v:1, logs})); } catch(e){ storageOk = false; } }
 
@@ -609,6 +613,9 @@ function setH(id, v){ hPref[id] = v; try { localStorage.setItem('atg-height', JS
 function hInches(p){ if (!p) return null; if (p === 'floor') return 0; if (p[0] === 's') return (+p.slice(1)) * STEP_IN; if (p.indexOf('in:') === 0) return +p.slice(3); return null; }
 function hLabel(p){ if (!p) return ''; if (p === 'floor') return 'Floor'; if (p[0] === 's') return 'Step '+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+' in'; }
 function hShort(p){ if (!p) return ''; if (p === 'floor') return 'floor'; if (p[0] === 's') return 'S'+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+'in'; }
+let holdPref = {}; try { holdPref = JSON.parse(localStorage.getItem('atg-hold') || '{}') || {}; } catch(e){}
+function holdMode(id){ return !!holdPref[id]; }
+function setHoldMode(id, on){ holdPref[id] = !!on; try { localStorage.setItem('atg-hold', JSON.stringify(holdPref)); } catch(e){} }
 function curLoad(id){ if (loadPref[id] !== undefined) return loadPref[id]; for (let i = logs.length-1; i >= 0; i--) if (logs[i].ex === id) return logs[i].load || 0; return 0; }
 const kg = v => (Math.round(v*10)/10)+' kg';
 const dumbbell = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
@@ -654,7 +661,7 @@ async function initCloud(){
     const have = new Set(remote.map(l => l.id));
     const unsynced = logs.filter(l => !have.has(l.id));
     logs = remote.concat(unsynced).filter(l => l && l.ex && E[l.ex]).sort((a,b) => a.ts-b.ts);
-    const cleaned = clearOldEffort(logs);
+    const cleaned = clearOldEffort(logs).concat(migrateIds(logs));
     save(); cloud.status = 'cloud'; render(); if (st.sheet) renderSheet();
     if (cleaned.length) syncWeeks(cleaned);
     if (unsynced.length) syncWeeks(unsynced.map(l => weekKey(l.date)));
@@ -711,13 +718,14 @@ function targetReps(id){ const m = /×\s*(?:up to\s*)?(\d+)/.exec(T[id].ideal.rx
 function defReps(id){ const td = dkey(new Date()); for (let i = logs.length-1; i >= 0; i--) { const l = logs[i]; if (l.ex === id && l.date !== td && l.reps) return l.reps; } return targetReps(id) || E[id].r || 0; }
 function circleLabel(id, l){
   const k = E[id].k;
+  if (k === 'reps' && E[id].hold && (l ? (l.secs && !l.reps) : holdMode(id))) { const s = l ? l.secs : E[id].hold; return s >= 60 && s % 60 === 0 ? (s/60)+'m' : s+'s'; }
   if (k === 'reps') { const w = l ? (l.load||0) : (E[id].l ? curLoad(id) : 0); const hh = E[id].ht ? (l ? l.h : curH(id)) : '';
     return String(l ? l.reps : defReps(id)) + (w ? '<span class="kg">'+(Math.round(w*10)/10)+'kg</span>' : hh ? '<span class="kg">'+hShort(hh)+'</span>' : ''); }
   if (k === 'time') { const s = l ? l.secs : E[id].t; return s >= 60 && s % 60 === 0 ? (s/60)+'m' : s >= 60 ? fmtSecs(s) : s+'s'; }
   if (k === 'fail') return l ? l.secs+'s' : 'max';
   return l ? '✓' : 'go';
 }
-function isShort(l){ const e = E[l.ex]; if (e.k === 'reps') return (l.reps||0) < targetReps(l.ex); if (e.k === 'time') return (l.secs||0) < (e.t||0); return false; }
+function isShort(l){ const e = E[l.ex]; if (e.k === 'reps' && l.secs && !l.reps) return (l.secs||0) < (e.hold||0); if (e.k === 'reps') return (l.reps||0) < targetReps(l.ex); if (e.k === 'time') return (l.secs||0) < (e.t||0); return false; }
 function sinceShort(n){ return n === null ? 'not done yet' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n+' days ago'; }
 
 // ---------- Protocol letter tags ----------
@@ -1010,6 +1018,7 @@ function renderMenu(){
     h += '<div class="mlist">';
     if (inW) h += item('swap', 'Swap for today', 'Same area, still due', '⇄');
     else h += item('menu-add', 'Add to today', '', '+');
+    if (e.hold) h += item('menu-hold', 'Log sets as', holdMode(id) ? 'Tap to switch to pulses' : 'Tap to switch to a hold', holdMode(id) ? 'Hold '+(e.hold/60)+' min' : 'Pulses');
     if (e.ht) h += item('menu-height', 'Change height', '', curH(id) ? hLabel(curH(id)) : 'Not set');
     if (e.l) h += item('menu-weight', 'Change weight', '', curLoad(id) ? kg(curLoad(id)) : 'None');
     h += item('menu-sheet', 'Timer, effort and history', '', '›');
@@ -1221,7 +1230,7 @@ function viewDetail(W){
 
 function logChips(ls){
   const e = E[ls[0].ex]; const loads = [...new Set(ls.map(l => l.load||0))];
-  const txt = l => e.k === 'time' || e.k === 'fail' ? fmtSecs(l.secs||0) : e.k === 'dist' ? '✓' : String(l.reps||0)+(loads.length > 1 && l.load ? '·'+(Math.round(l.load*10)/10) : '');
+  const txt = l => e.k === 'time' || e.k === 'fail' || (l.secs && !l.reps) ? fmtSecs(l.secs||0) : e.k === 'dist' ? '✓' : String(l.reps||0)+(loads.length > 1 && l.load ? '·'+(Math.round(l.load*10)/10) : '');
   const t = T[ls[0].ex]; const ghosts = t && t.target > 0 ? Math.max(0, (t.ideal.per || 0) - ls.length) : 0;
   return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+'</span>';
 }
@@ -1289,7 +1298,7 @@ function renderSheet(){
 }
 function describe(l){
   const e = E[l.ex];
-  if (e.k === 'time' || e.k === 'fail') return fmtSecs(l.secs||0)+(l.load?' · '+l.load+' kg':'');
+  if (e.k === 'time' || e.k === 'fail' || (l.secs && !l.reps)) return fmtSecs(l.secs||0)+(l.reps ? '' : (e.k === 'reps' ? ' hold' : ''))+(l.load?' · '+l.load+' kg':'');
   if (e.k === 'dist') return 'Done';
   return (l.reps||0)+(l.load?' × '+l.load+' kg':' reps');
 }
@@ -1368,7 +1377,7 @@ function restore(text){
   if (data && Array.isArray(data.customs)) { let n = 0; data.customs.forEach(c => { if (c && c.id && c.n && !customs.some(z => z.id === c.id)) { customs.push(c); n++; } }); if (n) { saveCustoms(); applyCustoms(); buildT(); st.up = null; } }
   if (data && data.loads && typeof data.loads === 'object') Object.keys(data.loads).forEach(k => { if (E[k] && typeof data.loads[k] === 'number') setLoad(k, data.loads[k]); });
   if (!Array.isArray(incoming)) { toast('No sets found in that file'); return; }
-  clearOldEffort(incoming || []);
+  clearOldEffort(incoming || []); migrateIds(incoming || []);
   const have = new Set(logs.map(l => l.id)); let added = 0;
   const wks = [];
   incoming.forEach(l => { if (l && l.id && l.ex && E[l.ex] && l.date && !have.has(l.id)) { logs.push(l); wks.push(weekKey(l.date)); added++; } });
@@ -1425,7 +1434,7 @@ function streakChip(){
   let top = null; P.forEach(p => { const s = streakInfo(c => protMet(c, p)); if (s.cur && (!top || s.cur > top.n)) top = {n:s.cur, name:short(p.id)}; });
   return top ? '<div style="margin-top:12px"><span class="chip">'+flame+esc(top.name)+' · '+top.n+'-week streak</span></div>' : '';
 }
-function score(l){ const k = E[l.ex].k; if (k === 'dist') return -1; if (k === 'time' || k === 'fail') return l.secs||0; return (l.load||0)*1000 + (l.reps||0); }
+function score(l){ const k = E[l.ex].k; if (k === 'dist') return -1; if (k === 'reps' && l.secs && !l.reps) return -1; if (k === 'time' || k === 'fail') return l.secs||0; return (l.load||0)*1000 + (l.reps||0); }
 function pbFor(entry, pool){
   if (E[entry.ex].k === 'dist') return null;
   const earlier = pool.filter(l => l.ex === entry.ex && l.ts < entry.ts); if (!earlier.length) return null;
@@ -1460,7 +1469,7 @@ function commitLog(entry, o){
 function circleLog(id){
   const e = E[id], l = lastLog(id), now = new Date();
   const entry = {id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), ex:id, ts:now.getTime(), date:dkey(now)};
-  if (e.k === 'reps') entry.reps = defReps(id);
+  if (e.k === 'reps' && e.hold && holdMode(id)) entry.secs = e.hold; else if (e.k === 'reps') entry.reps = defReps(id);
   if (e.k === 'time' || e.k === 'fail') entry.secs = l && l.secs ? l.secs : (e.t||30);
   if (e.l && curLoad(id)) entry.load = curLoad(id);
   if (e.ht && curH(id)) entry.h = curH(id);
@@ -1709,7 +1718,7 @@ function renderDay(){
 
 // ---------- Search to log ----------
 const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp overhead press', cph:'copenhagen cph adductor', pullup:'pullup pull up chin',
-  splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad', couchpulse:'couch pulse quad', calf:'calf raise', sled:'sled adductor',
+  splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad pulse hold', calf:'calf raise', sled:'sled adductor',
   warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
 { const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
@@ -1784,6 +1793,7 @@ document.addEventListener('click', ev => {
     case 'menu-w': openMenu(v, 'weight'); break;
     case 'menu-weight': st.menu.view = 'weight'; renderMenu(); break;
     case 'menu-height': st.menu.view = 'height'; renderMenu(); break;
+    case 'menu-hold': setHoldMode(v, !holdMode(v)); render(); renderMenu(); break;
     case 'menu-h': openMenu(v, 'height'); break;
     case 'h-set': { const [id, p] = v.split(':'); setH(id, p); render(); break; }
     case 'h-other': { const [id, n] = v.split(':'); setH(id, 'in:'+n); render(); break; }
@@ -1899,7 +1909,7 @@ document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; if
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); if (st.sheet) paintTimer(); } });
 
 document.getElementById('ver').textContent = 'v'+APP_VERSION;
-load(); if (clearOldEffort(logs).length) save(); if (equipPref[bucket()]) st.equip = equipPref[bucket()]; render(); initCloud();
+load(); migrateLists(); if (clearOldEffort(logs).concat(migrateIds(logs)).length) save(); if (equipPref[bucket()]) st.equip = equipPref[bucket()]; render(); initCloud();
 
 // Offline: register the service worker on the GitHub-hosted copy only
 if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
