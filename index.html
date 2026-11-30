@@ -400,7 +400,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.37';
+const APP_VERSION = '1.38';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -900,13 +900,13 @@ function viewToday(W){
     h += '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
       '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">Day won</div>'+
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
-      prevX.concat(curX).map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('')+
+      prevX.concat(curX).map(x => row(x, W)).join('')+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
   } else if (curDone) {
     const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
     h += '<h2 style="font-size:20px">'+(b === 0 ? curX.length+' done. Nice.' : 'Done. Nice.')+'</h2><div class="small muted" style="margin-top:3px">'+tdR+' of today\'s '+RSd.daily+' · '+togo+' to go</div>'+
       '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>';
-    if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+' ✓')).join('') : '');
+    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
     h += curX.map(x => row(x, W)).join('');
     h += add3Box(nextIds, nextMin);
   } else {
@@ -916,7 +916,7 @@ function viewToday(W){
     h += '<div class="row-between" style="align-items:flex-end"><div><h2 style="font-size:20px">'+title+'</h2><div class="small muted" style="margin-top:3px">'+remSets+' set'+(remSets!==1?'s':'')+' to go · about '+remMin+' minute'+(remMin>1?'s':'')+'</div></div></div>';
     const curShare = curX.reduce((s,x) => s + shareOf(x, W), 0); const curDoneSets = curX.reduce((s,x) => s + Math.min(W.tdy[x.id]||0, shareOf(x, W)), 0);
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
-    if (b > 0) h += '<button class="prevbar" data-a="prev-toggle"><span>'+(b === 1 ? 'First '+prevX.length : prevX.length)+' done · '+prevSets+' sets</span><span>'+(st.showPrev ? 'Hide' : 'Show')+'</span></button>'+(st.showPrev ? prevX.map(x => rowDone(x, (W.tdy[x.id]||0)+((W.tdy[x.id]||0) === 1 ? ' set ✓' : ' sets ✓'))).join('') : '');
+    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
     h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
