@@ -416,7 +416,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.45';
+const APP_VERSION = '1.46';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -454,6 +454,7 @@ const E = {
   tricep:{n:'Tricep extension',a:'Arms',q:'Gym',k:'reps',r:10,l:1},
   hammer:{n:'Hammer curl',a:'Arms',q:'Gym',k:'reps',r:10,l:1},
   skull:{n:'Skull crushers',a:'Arms',q:'Gym',k:'reps',r:12,l:1},
+  slbackext:{n:'1-leg back extension',a:'Back',q:'Gym',k:'reps',r:10,s:1,l:1},
   petersen:{n:'Petersen step-down',a:'Legs',q:'Home',k:'reps',r:10,s:1,l:1},
   calf:{n:'Bent-leg calf raise',a:'Legs',q:'Home',k:'reps',r:12,s:1,l:1},
   tib:{n:'Tibialis raise',a:'Legs',q:'Home',k:'reps',r:20,l:1}
@@ -482,8 +483,8 @@ const P = [
     ['pullover',4,2,'2 × 12'],['hang',4,2,'2 × to failure'],['ohp',2,2,'2 × up to 8 · workout 1'],['row',2,2,'2 × 10/side · workout 2']],
    plan:[['Workout 1',[['facepull','2 × 10'],['er','2–3 × 8/side'],['powell','2–3 × 8/side'],['trap3','2 × 8'],['pullover','2 × 12'],['hang','2 × to failure'],['ohp','2 × up to 8']]],
          ['Workout 2',[['facepull','2 × 10'],['er','2–3 × 8/side'],['powell','2–3 × 8/side'],['trap3','2 × 8'],['pullover','2 × 12'],['hang','2 × to failure'],['row','2 × 10/side']]]]},
-  {id:'IT band',name:'IT band',sub:'2× a week minimum',items:[['petersen',4,2,'2 × 10/leg']],
-   plan:[['Each workout (2× a week)',[['petersen','2 × 10/leg']]]]},
+  {id:'IT band',name:'IT band',sub:'2× a week minimum',items:[['petersen',4,2,'2 × 10/leg'],['slbackext',4,2,'2 × 10/side']],
+   plan:[['Each workout (2× a week)',[['petersen','2 × 10/leg'],['slbackext','2 × 10/side']]]]},
   {id:'Muscle',name:'General ATG muscle',sub:'4-day plan',items:[
     ['pullup',3,3,'3 × 5–10 · Day 1'],['dip',3,3,'3 × 10–20 · Day 1'],['powell',3,3,'3 × 10/side · Day 1'],['er',3,3,'3 × 12/side · Day 1'],
     ['trap3',3,3,'3 × 10 · Day 1'],['pullover',3,3,'3 × 12 · Day 1'],['squat',3,3,'3 × 5–10 · Day 2'],['hamcurl',3,3,'3 × 10 · Day 2'],
@@ -576,6 +577,7 @@ const ICONS = {
   tricep:[31,18,'M31 24 V40 M31 40 L28 53.5 M31 40 L34 53.5 M30.5 25 L27.5 34','M31.5 25 L35 10 L28.5 15.5',cir(27,17,2.3)],
   hammer:[30,14,'M30 20 V36 M30 23 L29 37 M30 36 L28 53.5 M30 36 L33 53.5','M31 23 L32.5 34 L35 24.5','M33.5 20 H36.5 M35 20 V28 M33.5 28 H36.5'],
   skull:[12,38,'M16 40 L34 40 M34 40 L44 42 L44 54','M18 40 L18 28 L11 31.5',cir(9,32.5,2.3)+' M14 43 H40 M18 43 V54.5 M36 43 V54.5'],
+  slbackext:[49.5,20,'M14 52 L34 36 M34 36 L13 42 M43 27 L46 32 L42 33','M34 36 L46 24','M20 54.5 L36.5 40.5 M28 54.5 V47.5'],
   petersen:[23.5,12.5,'M23.5 18 L24 30 M23.5 21 L31 25 M24 30 L34 41 L38 53.5','M24 30 L32 36.5 L23 43.5 L29 43.5','M10 54.5 V44.5 H30 V54.5'],
   calf:[28,10,'M28 16 L26 30 M27.5 19 L37 22 M26 30 L34 38','M34 38 L29 45.5 L35 48','M24 54.5 V48.5 H42 V54.5 M40 4 V54.5'],
   tib:[17.5,12,'M17.5 18 L19.5 34 M18 21 L24 29 M19.5 34 L27 45','M27 45 L32 53.5 L37.5 47.5','M13.5 6 V54.5']
@@ -598,6 +600,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.46: 1-leg back extension (IT band, 4/side a week)
 // v1.45: 'In the right spot?' Barely / Some / Strong after a session, target icon on the green card
 // v1.44: Home/Gym/All each keep their own list for the day
 // v1.43: Couch stretch pulse merged into Couch stretch
@@ -1737,7 +1740,7 @@ function renderDay(){
 // ---------- Search to log ----------
 const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp overhead press', cph:'copenhagen cph adductor', pullup:'pullup pull up chin',
   splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad pulse hold', calf:'calf raise', sled:'sled adductor',
-  warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band',
+  warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
 { const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
 function searchText(id){ return (E[id].n+' '+(E[id].kind||'')+' '+E[id].a+' '+E[id].q+' '+Object.keys(T[id].by).join(' ')+' '+(ALIAS[id]||'')).toLowerCase(); }
