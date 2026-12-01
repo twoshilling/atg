@@ -410,7 +410,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.43';
+const APP_VERSION = '1.44';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -592,6 +592,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.44: Home/Gym/All each keep their own list for the day
 // v1.43: Couch stretch pulse merged into Couch stretch
 const MERGED = {couchpulse:'couch'};
 function migrateIds(arr){ const wks = []; (arr || []).forEach(l => { if (l && MERGED[l.ex]) { l.ex = MERGED[l.ex]; wks.push(weekKey(l.date)); } }); return wks; }
@@ -901,7 +902,10 @@ function viewToday(W){
   const b = 0;
   const find = id => W.ex.find(x => x.id === id) || (E[id] ? computeOne(id, W) : null);
   // today's list: starts with the first 3 picks; you add one at a time, and removing doesn't refill
-  if (!Array.isArray(ds.list)) { ds.list = queue.slice(0, 3).sort(byPos).concat(ds.added.filter(id => queue.slice(0,3).indexOf(id) === -1)); saveDay(ds); }
+  // each place filter (All / Home / Gym, plus protocol) keeps its own list for the day
+  { const lk = st.equip + (st.prot ? '|'+st.prot : ''); if (ds.lk === undefined) ds.lk = 'All';
+    if (ds.lk !== lk) { ds.lists = ds.lists || {}; if (Array.isArray(ds.list)) ds.lists[ds.lk] = ds.list; ds.list = Array.isArray(ds.lists[lk]) ? ds.lists[lk] : null; ds.lk = lk; saveDay(ds); } }
+  if (!Array.isArray(ds.list)) { ds.list = queue.slice(0, 3).sort(byPos).concat(ds.added.filter(id => queue.slice(0,3).indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
   const cur = ds.list.filter(id => E[id] && !E[id].hidden);
   const curX = cur.map(find).filter(Boolean);
   const prevX = [];
