@@ -221,6 +221,12 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .feel{display:flex;gap:6px;align-items:center;width:100%;padding-left:46px}
 .fb{height:34px;padding:0 14px;border-radius:17px;border:none;background:#2E2740;color:var(--soft);font-size:13px;font-weight:600;flex-shrink:0}
 .fb.on{background:#F4EFF8;color:#120F18}
+.fb.fl{padding:0 11px}
+.fb.fl.on{background:#7FD1A8;color:#0E1F17}
+.feel+.feel{margin-top:2px}
+.fi{width:34px;height:34px;border-radius:17px;border:1.5px dashed rgba(127,209,168,.45);background:transparent;display:grid;place-items:center;color:#7FD1A8;margin-left:auto;flex-shrink:0;padding:0}
+.fi.l1,.fi.l2{border-style:solid;border-color:rgba(127,209,168,.6);background:rgba(127,209,168,.12)}
+.fi.l3{border:none;background:#7FD1A8;color:#0E1F17}
 .s7{display:inline-flex;gap:3px;vertical-align:-1px}
 .s7 i{width:7px;height:7px;border-radius:2px;background:#2A2436;display:inline-block}
 .s7 i.on{background:var(--accent)}
@@ -410,7 +416,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.44';
+const APP_VERSION = '1.45';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -592,6 +598,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.45: 'In the right spot?' Barely / Some / Strong after a session, target icon on the green card
 // v1.44: Home/Gym/All each keep their own list for the day
 // v1.43: Couch stretch pulse merged into Couch stretch
 const MERGED = {couchpulse:'couch'};
@@ -775,7 +782,8 @@ function row(x, W, o){
       '<div class="row-between" style="align-items:flex-start;gap:8px"><button class="xname" data-a="open" data-v="'+x.id+'">'+star+'<span>'+esc(x.name)+'</span>'+ptags(x.tags)+(E[x.id].kind ? '<span class="ptag kind">'+E[x.id].kind+'</span>' : '')+lowTag+'</button>'+
       '<span style="display:flex;align-items:center;flex-shrink:0;margin-top:1px"><span class="small muted'+(justLogged?' bump':'')+'" style="font-variant-numeric:tabular-nums">'+status+'</span>'+
       '<button class="more" aria-label="More for '+esc(x.name)+'" data-a="menu" data-v="'+x.id+'"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>'+
-      '<div class="xmeta">'+meta+'</div><div class="circles">'+c+(o.add ? '<span class="hist-wrap">'+(o.aside || '')+'<button class="addic" aria-label="Add '+esc(x.name)+' to today" title="Add to today" data-a="add-pick" data-v="'+x.id+'"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></span>' : (o.aside || ''))+'</div>'+
+      '<div class="xmeta">'+meta+'</div><div class="circles">'+c+(o.add ? '<span class="hist-wrap">'+(o.aside || '')+'<button class="addic" aria-label="Add '+esc(x.name)+' to today" title="Add to today" data-a="add-pick" data-v="'+x.id+'"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></span>' : (o.aside || ''))+
+        (todayDone ? (() => { const lv = feltToday(x.id, tlx); return '<button class="fi l'+lv+'" aria-label="Felt it in the right spot: '+(lv ? FELT[lv-1][1] : 'not answered')+'. Tap to change" title="'+(lv ? 'Felt it: '+FELT[lv-1][1] : 'Felt it in the right spot?')+'" data-a="felt-cycle" data-v="'+x.id+'">'+feltIcon(lv)+'</button>'; })() : '')+'</div>'+
     '</div></div>';
 }
 function rowDone(x, label){
@@ -1236,7 +1244,7 @@ function logChips(ls){
   const e = E[ls[0].ex]; const loads = [...new Set(ls.map(l => l.load||0))];
   const txt = l => e.k === 'time' || e.k === 'fail' || (l.secs && !l.reps) ? fmtSecs(l.secs||0) : e.k === 'dist' ? '✓' : String(l.reps||0)+(loads.length > 1 && l.load ? '·'+(Math.round(l.load*10)/10) : '');
   const t = T[ls[0].ex]; const ghosts = t && t.target > 0 ? Math.max(0, (t.ideal.per || 0) - ls.length) : 0;
-  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+'</span>';
+  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+((f => f ? '<span class="lkg" style="color:#7FD1A8">◎ '+FELT[f-1][1]+'</span>' : '')(ls.reduce((m,l) => Math.max(m, l.felt || 0), 0)))+'</span>';
 }
 function dayTitle(d){ const x = new Date(d+'T12:00:00'); const y = new Date(); y.setDate(y.getDate()-1);
   return d === dkey(new Date()) ? 'Today' : d === dkey(y) ? 'Yesterday' : DAYFULL[(x.getDay()+6)%7]+' '+x.getDate()+' '+MON[x.getMonth()]+(x.getFullYear() !== new Date().getFullYear() ? ' '+x.getFullYear() : ''); }
@@ -1603,6 +1611,11 @@ let confT = null;
 function startRest(logId){ st.rest = {logId}; renderRest(); setTimeout(() => { if (st.pop === logId) st.pop = null; }, 800); clearTimeout(confT); const l = logs.find(z => z.id === logId); const done = l && (computeWeek().tl[l.ex] || []).length >= (T[l.ex].ideal.per || 1); confT = setTimeout(stopRest, done ? 8000 : 3500); }
 function stopRest(){ clearTimeout(confT); st.rest = null; renderRest(); }
 const FEEL = [[2,'Easy'],[3,'OK'],[4,'Hard']];
+// how much you felt it in the target (rehab) area
+const FELT = [[1,'Barely'],[2,'Some'],[3,'Strong']];
+function feltToday(id, tl){ return (tl || []).reduce((m,l) => Math.max(m, l.felt || 0), 0); }
+function feltIcon(lv){ const o = n => lv === 0 ? .55 : lv >= n ? 1 : .3;
+  return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9" opacity="'+o(1)+'"/><circle cx="12" cy="12" r="4.6" opacity="'+o(2)+'"/><circle cx="12" cy="12" r="1.3" fill="currentColor" opacity="'+o(3)+'"/></svg>'; }
 const feelLabel = v => v < 2.5 ? 'Easy' : v < 3.5 ? 'OK' : 'Hard';
 function renderRest(){
   const r = document.getElementById('rest-root');
@@ -1614,7 +1627,8 @@ function renderRest(){
   r.innerHTML = '<div class="rest" role="status" aria-label="Set logged"><div class="in conf'+(n >= per ? ' full' : '')+'">'+
     '<svg class="tick" aria-hidden="true" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="none" stroke-width="3"/><path d="M10 17.5l4.5 4.5 9.5-10" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
     '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(E[l.ex].n)+' · '+esc(describe(l))+'</div><div class="small muted">'+sub+'</div></div>'+
-    (n >= per ? '<div class="feel"><span class="small" style="flex:1;white-space:nowrap;color:var(--soft)">How did that feel?</span>'+FEEL.map(([k,lab]) => '<button class="fb'+(l.effort===k?' on':'')+'" aria-pressed="'+(l.effort===k)+'" data-a="rest-effort" data-v="'+k+'">'+lab+'</button>').join('')+'</div>' : '')+
+    (n >= per ? '<div class="feel"><span class="small" style="flex:1;white-space:nowrap;color:var(--soft)">How did that feel?</span>'+FEEL.map(([k,lab]) => '<button class="fb'+(l.effort===k?' on':'')+'" aria-pressed="'+(l.effort===k)+'" data-a="rest-effort" data-v="'+k+'">'+lab+'</button>').join('')+'</div>'+
+      '<div class="feel"><span class="small" style="flex:1;white-space:nowrap;color:var(--soft)">Right spot?</span>'+FELT.map(([k,lab]) => '<button class="fb fl'+(l.felt===k?' on':'')+'" aria-pressed="'+(l.felt===k)+'" data-a="rest-felt" data-v="'+k+'">'+lab+'</button>').join('')+'</div>' : '')+
     '</div></div>';
 }
 
@@ -1851,7 +1865,11 @@ document.addEventListener('click', ev => {
       if (l.reps <= 0) { logs = logs.filter(z => z.id !== v); toast('Set removed'); if (st.rest && st.rest.logId === v) stopRest(); }
       save(); syncWeeks([weekKey(l.date)]); render(); break; }
     case 'rest-close': stopRest(); break;
-    case 'rest-effort': { const l = st.rest && logs.find(z => z.id === st.rest.logId); if (l) { l.effort = +v; l.rated = 1; save(); syncWeeks([weekKey(l.date)]); renderRest(); clearTimeout(confT); confT = setTimeout(stopRest, 1100); } break; }
+    case 'rest-effort': { const l = st.rest && logs.find(z => z.id === st.rest.logId); if (l) { l.effort = +v; l.rated = 1; save(); syncWeeks([weekKey(l.date)]); renderRest(); clearTimeout(confT); confT = setTimeout(stopRest, l.felt ? 1100 : 8000); } break; }
+    case 'rest-felt': { const l = st.rest && logs.find(z => z.id === st.rest.logId); if (l) { logs.forEach(z => { if (z.ex === l.ex && z.date === l.date && z !== l) delete z.felt; }); l.felt = +v; save(); syncWeeks([weekKey(l.date)]); renderRest(); render(); clearTimeout(confT); confT = setTimeout(stopRest, l.rated ? 1100 : 8000); } break; }
+    case 'felt-cycle': { const today = dkey(new Date()); const tl = logs.filter(z => z.ex === v && z.date === today); if (!tl.length) break;
+      const nx = (feltToday(v, tl) + 1) % 4; tl.forEach(z => delete z.felt); if (nx) tl[tl.length-1].felt = nx; save(); syncWeeks([weekKey(today)]); render();
+      toast(nx ? 'Felt it: '+FELT[nx-1][1] : 'Cleared'); break; }
     case 'open': openSheet(v); break;
     case 'close': closeSheet(); break;
     case 'detail': st.detail = v; st.dview = 'ex'; render(); window.scrollTo(0,0); break;
