@@ -336,6 +336,9 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .ptag{display:inline-flex;align-items:center;justify-content:center;height:17px;min-width:17px;padding:0 4px;margin-left:5px;border-radius:5px;background:#251F31;font-size:10px;font-weight:700;letter-spacing:.2px;vertical-align:1px;flex-shrink:0}
 .pr-name .ptag{margin-left:0}
 .xname{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px}
+.phlab{display:flex;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 0 0}
+.phlab::before{content:'';width:7px;height:7px;border-radius:4px;margin-right:8px;background:currentColor}
+.phlab.m{color:#8FB8FF}.phlab.s{color:#FFB08A}
 .xr.ph-m,.xr.ph-s{position:relative}
 .xr.ph-m::before,.xr.ph-s::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px}
 .xr.ph-m::before{background:#8FB8FF}.xr.ph-s::before{background:#FFB08A}
@@ -420,7 +423,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.49';
+const APP_VERSION = '1.50';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -606,6 +609,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.50: Mobility first / Then strength labels, balanced start (2+1), Add mobility/strength, stripes in Everything else
 // v1.49: blue edge stripe for mobility, peach for strength in today's list
 // v1.48: today's list puts mobility before strengthening
 // v1.47: B-stance RDL (Hip, 3 × 10/side, 3× a week, home or gym, kg each hand)
@@ -830,6 +834,8 @@ const SAME_DAY_NOT = [['qlfloor','qlbackext']];
 // order within a day: warm-up, then mobility, then strengthening
 const MOBILITY = ['hipair','qlfloor','qlbackext','couch','pigeon','hiprot','butterfly','pancake'];
 function phase(id){ return id === 'warmup' ? 0 : MOBILITY.indexOf(id) !== -1 ? 1 : 2; }
+function phLab(mob){ return '<div class="phlab '+(mob ? 'm' : 's')+'">'+(mob ? 'Mobility first' : 'Then strength')+'</div>'; }
+function withPh(xs, f){ let last = null; return xs.map(x => { const m = phase(x.id) < 2; const lab = m !== last ? phLab(m) : ''; last = m; return lab + f(x); }).join(''); }
 function partnersOf(id){ const g = SAME_DAY_NOT.find(g => g.indexOf(id) !== -1); return g ? g.filter(z => z !== id) : []; }
 function blockedToday(id, W, picked){ return partnersOf(id).some(p => (W.tdy[p] || 0) > 0 || (picked && picked.indexOf(p) !== -1)); }
 function buildQueue(W, match){
@@ -884,7 +890,7 @@ function add3Box(nextIds, nextMin){ if (!nextIds.length) return ''; const id = n
   if (v === 'A') return '<div class="aoA"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'">+ Add another</button></div>';
   if (v === 'B') return '<button class="aoB" data-a="add-one" data-v="'+id+'"><b>+</b> Next: '+esc(E[id].n)+'</button>';
   const pv = 'B';
-  if (pv === 'B') return '<div class="pvB"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>';
+  if (pv === 'B') return '<div class="pvB"><button data-a="add-one" data-v="'+id+'" aria-label="Add '+(phase(id) < 2 ? 'mobility' : 'strength')+': '+esc(E[id].n)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add '+(phase(id) < 2 ? 'mobility' : 'strength')+'</button></div>';
   return '<div class="pvC"><button data-a="add-one" data-v="'+id+'" aria-label="Add another: '+esc(E[id].n)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'; }
 function viewToday(W){
   const now = new Date(); const ws = weekStart(now);
@@ -928,11 +934,18 @@ function viewToday(W){
   // each place filter (All / Home / Gym, plus protocol) keeps its own list for the day
   { const lk = st.equip + (st.prot ? '|'+st.prot : ''); if (ds.lk === undefined) ds.lk = 'All';
     if (ds.lk !== lk) { ds.lists = ds.lists || {}; if (Array.isArray(ds.list)) ds.lists[ds.lk] = ds.list; ds.list = Array.isArray(ds.lists[lk]) ? ds.lists[lk] : null; ds.lk = lk; saveDay(ds); } }
-  if (!Array.isArray(ds.list)) { ds.list = queue.slice(0, 3).sort(byPos).concat(ds.added.filter(id => queue.slice(0,3).indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
+  if (!Array.isArray(ds.list)) {
+    // start balanced: 2 mobility + 1 strength where possible, topped up from the queue
+    const picks = []; const take = (want, n) => { for (const id of queue) { if (n <= 0) break; if (picks.indexOf(id) !== -1 || (want !== null && (phase(id) < 2) !== want) || blockedToday(id, W, picks)) continue; picks.push(id); n--; } };
+    take(true, 2); take(false, 1); take(null, 3 - picks.length);
+    ds.list = picks.sort(byPos).concat(ds.added.filter(id => picks.indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
   const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || a[1] - b[1]).map(z => z[0]);
   const curX = cur.map(find).filter(Boolean);
   const prevX = [];
-  const nextIds = queue.filter(id => ds.list.indexOf(id) === -1 && !itemDone(find(id), W) && !blockedToday(id, W, ds.list)).slice(0, 1);
+  const nextPool = queue.filter(id => ds.list.indexOf(id) === -1 && !itemDone(find(id), W) && !blockedToday(id, W, ds.list));
+  const nMob = cur.filter(id => phase(id) < 2).length, nStr = cur.length - nMob;
+  const wantMob = nMob === 0 || nMob < 2 * nStr;   // aim for about 2 mobility per strength
+  const nextIds = (nextPool.filter(id => (phase(id) < 2) === wantMob).concat(nextPool)).slice(0, 1);
   const curDone = curX.length > 0 && curX.every(x => itemDone(x, W));
   const remSets = curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)), 0);
   const remMin = Math.max(1, Math.round(curX.reduce((s,x) => s + Math.max(0, shareOf(x, W) - (W.tdy[x.id]||0)) * setTime(x.id), 0) / 60));
@@ -959,14 +972,14 @@ function viewToday(W){
     h += '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
       '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">Day won</div>'+
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
-      prevX.concat(curX).map(x => row(x, W, {ph:1})).join('')+
+      withPh(prevX.concat(curX), x => row(x, W, {ph:1}))+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
   } else if (curDone) {
     const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
     h += '<h2 style="font-size:20px">'+(b === 0 ? curX.length+' done. Nice.' : 'Done. Nice.')+'</h2><div class="small muted" style="margin-top:3px">'+tdR+' of today\'s '+RSd.daily+' · '+togo+' to go</div>'+
       '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>';
     if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
-    h += curX.map(x => row(x, W, {ph:1})).join('');
+    h += withPh(curX, x => row(x, W, {ph:1}));
     h += add3Box(nextIds, nextMin);
   } else {
     // a batch in progress
@@ -978,7 +991,7 @@ function viewToday(W){
     if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
-    h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
+    h += withPh(curX, x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>');
     h += add3Box(nextIds, nextMin);
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
@@ -1005,7 +1018,7 @@ function viewToday(W){
       const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (a.optional-b2.optional) || (under(b2) - under(a)) || (od(b2) - od(a)) || (od(a) && od(b2) ? sinceK(b2) - sinceK(a) : 0) ||
         (b2.tags.length - a.tags.length) || ((minWeek(b2.id) - b2.done) - (minWeek(a.id) - a.done)) || (b2.left - a.left) || byPos(a.id, b2.id));
       const done = xs.filter(x => !x.optional && x.left === 0);
-      h += '<div class="grp-body">'+active.map(x => { const bl = blockedToday(x.id, W, curX.map(z => z.id)); return row(x, W, bl ? {sub: E[x.id].n.indexOf('QL') === 0 ? 'Not today: doing the other QL stretch' : 'Not today'} : {add:true}); }).join('')+done.map(x => rowDone(x)).join('')+'</div>';
+      h += '<div class="grp-body">'+active.map(x => { const bl = blockedToday(x.id, W, curX.map(z => z.id)); return row(x, W, bl ? {sub: E[x.id].n.indexOf('QL') === 0 ? 'Not today: doing the other QL stretch' : 'Not today', ph:1} : {add:true, ph:1}); }).join('')+done.map(x => rowDone(x)).join('')+'</div>';
     }
   });
   h += '<button class="linkbtn newex" data-a="new-custom">Not listed? Create an exercise</button>';
