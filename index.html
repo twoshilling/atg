@@ -336,6 +336,10 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .ptag{display:inline-flex;align-items:center;justify-content:center;height:17px;min-width:17px;padding:0 4px;margin-left:5px;border-radius:5px;background:#251F31;font-size:10px;font-weight:700;letter-spacing:.2px;vertical-align:1px;flex-shrink:0}
 .pr-name .ptag{margin-left:0}
 .xname{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px}
+.xr.ph-m,.xr.ph-s{position:relative}
+.xr.ph-m::before,.xr.ph-s::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px}
+.xr.ph-m::before{background:#8FB8FF}.xr.ph-s::before{background:#FFB08A}
+.xr.ph-m .xico,.xr.ph-s .xico{margin-left:9px}
 .xico{border:none;background:none;padding:0;width:32px;flex-shrink:0;align-self:flex-start;margin-top:3px;display:flex}
 .cc{width:40px;height:40px;border-radius:20px;font-size:13px}
 .more{width:36px;height:32px;border:none;background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;margin:-4px -8px -4px 2px;border-radius:10px}
@@ -416,7 +420,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.48';
+const APP_VERSION = '1.49';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -602,6 +606,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.49: blue edge stripe for mobility, peach for strength in today's list
 // v1.48: today's list puts mobility before strengthening
 // v1.47: B-stance RDL (Hip, 3 × 10/side, 3× a week, home or gym, kg each hand)
 // v1.46: 1-leg back extension (IT band, 4/side a week)
@@ -783,7 +788,7 @@ function row(x, W, o){
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
   // the full prescribed session for today is done: green card, + still there for extra sets
   const todayDone = tlx.length > 0 && tlx.length >= per;
-  return '<div class="xr'+(todayDone ? ' tdone' : '')+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
+  return '<div class="xr'+(todayDone ? ' tdone' : '')+(o.ph && !todayDone ? (phase(x.id) < 2 ? ' ph-m' : ' ph-s') : '')+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
     '<button class="xico" aria-label="'+esc(x.name)+' details" data-a="open" data-v="'+x.id+'">'+icon(x.id,32)+'</button>'+
     '<div style="flex:1;min-width:0">'+
       '<div class="row-between" style="align-items:flex-start;gap:8px"><button class="xname" data-a="open" data-v="'+x.id+'">'+star+'<span>'+esc(x.name)+'</span>'+ptags(x.tags)+(E[x.id].kind ? '<span class="ptag kind">'+E[x.id].kind+'</span>' : '')+lowTag+'</button>'+
@@ -954,14 +959,14 @@ function viewToday(W){
     h += '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
       '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">Day won</div>'+
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
-      prevX.concat(curX).map(x => row(x, W)).join('')+
+      prevX.concat(curX).map(x => row(x, W, {ph:1})).join('')+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
   } else if (curDone) {
     const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
     h += '<h2 style="font-size:20px">'+(b === 0 ? curX.length+' done. Nice.' : 'Done. Nice.')+'</h2><div class="small muted" style="margin-top:3px">'+tdR+' of today\'s '+RSd.daily+' · '+togo+' to go</div>'+
       '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>';
-    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
-    h += curX.map(x => row(x, W)).join('');
+    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
+    h += curX.map(x => row(x, W, {ph:1})).join('');
     h += add3Box(nextIds, nextMin);
   } else {
     // a batch in progress
@@ -970,10 +975,10 @@ function viewToday(W){
     h += '<div class="row-between" style="align-items:flex-end"><div><h2 style="font-size:20px">'+title+'</h2><div class="small muted" style="margin-top:3px">'+remSets+' set'+(remSets!==1?'s':'')+' to go · about '+remMin+' minute'+(remMin>1?'s':'')+'</div></div>'+(false && nextIds.length ? '<button class="pvA" data-a="add-one" data-v="'+nextIds[0]+'" aria-label="Add another exercise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : '')+'</div>';
     const curShare = curX.reduce((s,x) => s + shareOf(x, W), 0); const curDoneSets = curX.reduce((s,x) => s + Math.min(W.tdy[x.id]||0, shareOf(x, W)), 0);
     h += '<div class="wprog">'+(prevSets ? '<i style="flex:'+prevSets+';background:#7FD1A8"></i>' : '')+(curDoneSets ? '<i style="flex:'+curDoneSets+';background:#FFB08A"></i>' : '')+'<i style="flex:'+Math.max(0.0001, curShare - curDoneSets)+';background:#2A2436"></i></div>';
-    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
+    if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
-    h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W)+'</div>').join('');
+    h += curX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
     h += add3Box(nextIds, nextMin);
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
