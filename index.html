@@ -416,7 +416,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.47';
+const APP_VERSION = '1.48';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -602,6 +602,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.48: today's list puts mobility before strengthening
 // v1.47: B-stance RDL (Hip, 3 × 10/side, 3× a week, home or gym, kg each hand)
 // v1.46: 1-leg back extension (IT band, 4/side a week)
 // v1.45: 'In the right spot?' Barely / Some / Strong after a session, target icon on the green card
@@ -821,6 +822,9 @@ function itemDone(x, W){ const sh = shareOf(x, W); return sh === 0 || (W.tdy[x.i
 
 // Exercises that shouldn't share a day (same stretch, different place)
 const SAME_DAY_NOT = [['qlfloor','qlbackext']];
+// order within a day: warm-up, then mobility, then strengthening
+const MOBILITY = ['hipair','qlfloor','qlbackext','couch','pigeon','hiprot','butterfly','pancake'];
+function phase(id){ return id === 'warmup' ? 0 : MOBILITY.indexOf(id) !== -1 ? 1 : 2; }
 function partnersOf(id){ const g = SAME_DAY_NOT.find(g => g.indexOf(id) !== -1); return g ? g.filter(z => z !== id) : []; }
 function blockedToday(id, W, picked){ return partnersOf(id).some(p => (W.tdy[p] || 0) > 0 || (picked && picked.indexOf(p) !== -1)); }
 function buildQueue(W, match){
@@ -920,7 +924,7 @@ function viewToday(W){
   { const lk = st.equip + (st.prot ? '|'+st.prot : ''); if (ds.lk === undefined) ds.lk = 'All';
     if (ds.lk !== lk) { ds.lists = ds.lists || {}; if (Array.isArray(ds.list)) ds.lists[ds.lk] = ds.list; ds.list = Array.isArray(ds.lists[lk]) ? ds.lists[lk] : null; ds.lk = lk; saveDay(ds); } }
   if (!Array.isArray(ds.list)) { ds.list = queue.slice(0, 3).sort(byPos).concat(ds.added.filter(id => queue.slice(0,3).indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
-  const cur = ds.list.filter(id => E[id] && !E[id].hidden);
+  const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || a[1] - b[1]).map(z => z[0]);
   const curX = cur.map(find).filter(Boolean);
   const prevX = [];
   const nextIds = queue.filter(id => ds.list.indexOf(id) === -1 && !itemDone(find(id), W) && !blockedToday(id, W, ds.list)).slice(0, 1);
