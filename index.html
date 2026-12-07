@@ -416,7 +416,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.46';
+const APP_VERSION = '1.47';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -455,6 +455,7 @@ const E = {
   hammer:{n:'Hammer curl',a:'Arms',q:'Gym',k:'reps',r:10,l:1},
   skull:{n:'Skull crushers',a:'Arms',q:'Gym',k:'reps',r:12,l:1},
   slbackext:{n:'1-leg back extension',a:'Back',q:'Gym',k:'reps',r:10,s:1,l:1},
+  bstance:{n:'B-stance RDL',a:'Legs',q:'Both',k:'reps',r:10,s:1,l:1,ph:1},
   petersen:{n:'Petersen step-down',a:'Legs',q:'Home',k:'reps',r:10,s:1,l:1},
   calf:{n:'Bent-leg calf raise',a:'Legs',q:'Home',k:'reps',r:12,s:1,l:1},
   tib:{n:'Tibialis raise',a:'Legs',q:'Home',k:'reps',r:20,l:1}
@@ -469,8 +470,8 @@ const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
     ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
-    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]]]},
+    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week']],
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]],['3× a week',[['bstance','3 × 10/side']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
     ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',4,4,'4 × 20 · Wed'],['cph',0,4,'4 × 30s/side · Wed · optional'],
@@ -578,6 +579,7 @@ const ICONS = {
   hammer:[30,14,'M30 20 V36 M30 23 L29 37 M30 36 L28 53.5 M30 36 L33 53.5','M31 23 L32.5 34 L35 24.5','M33.5 20 H36.5 M35 20 V28 M33.5 28 H36.5'],
   skull:[12,38,'M16 40 L34 40 M34 40 L44 42 L44 54','M18 40 L18 28 L11 31.5',cir(9,32.5,2.3)+' M14 43 H40 M18 43 V54.5 M36 43 V54.5'],
   slbackext:[49.5,20,'M14 52 L34 36 M34 36 L13 42 M43 27 L46 32 L42 33','M34 36 L46 24','M20 54.5 L36.5 40.5 M28 54.5 V47.5'],
+  bstance:[43,21,'M26 32 L39 24 M38 25 L37 40','M26 32 L29 43 L28 53.5 L33 53.5 M26 32 L21 43 L18.5 52.5',cir(37,42.5,3.2)],
   petersen:[23.5,12.5,'M23.5 18 L24 30 M23.5 21 L31 25 M24 30 L34 41 L38 53.5','M24 30 L32 36.5 L23 43.5 L29 43.5','M10 54.5 V44.5 H30 V54.5'],
   calf:[28,10,'M28 16 L26 30 M27.5 19 L37 22 M26 30 L34 38','M34 38 L29 45.5 L35 48','M24 54.5 V48.5 H42 V54.5 M40 4 V54.5'],
   tib:[17.5,12,'M17.5 18 L19.5 34 M18 21 L24 29 M19.5 34 L27 45','M27 45 L32 53.5 L37.5 47.5','M13.5 6 V54.5']
@@ -600,6 +602,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.47: B-stance RDL (Hip, 3 × 10/side, 3× a week, home or gym, kg each hand)
 // v1.46: 1-leg back extension (IT band, 4/side a week)
 // v1.45: 'In the right spot?' Barely / Some / Strong after a session, target icon on the green card
 // v1.44: Home/Gym/All each keep their own list for the day
@@ -763,7 +766,7 @@ function row(x, W, o){
   const w = E[x.id].l ? curLoad(x.id) : 0;
   const bits = [esc(T[x.id].ideal.rx)];
   if (E[x.id].ht) { const hp = curH(x.id); bits.push('<button class="wlink" data-a="menu-h" data-v="'+x.id+'" aria-label="Height: '+(hp ? hLabel(hp) : 'not set')+'. Change">'+(hp ? hLabel(hp) : '+ height')+'</button>'); }
-  if (E[x.id].l) bits.push('<button class="wlink" data-a="menu-w" data-v="'+x.id+'" aria-label="Weight in hand: '+(w?kg(w):'none')+'. Change">'+(w ? kg(w) : '+ kg')+'</button>');
+  if (E[x.id].l) bits.push('<button class="wlink" data-a="menu-w" data-v="'+x.id+'" aria-label="Weight in hand: '+(w?kg(w):'none')+'. Change">'+(w ? kg(w)+(E[x.id].ph ? ' each' : '') : '+ kg'+(E[x.id].ph ? ' each' : ''))+'</button>');
   if (E[x.id].custom) bits.push('Custom');
   { const tone = x.since === null ? 'new' : x.since <= 2 ? 'fresh' : x.since <= 4 ? 'mid' : 'old';
     const done = new Set(logs.filter(l => l.ex === x.id).map(l => l.date)); let d7 = '', n7 = 0;
@@ -848,7 +851,7 @@ function focusCard(W, inToday){
   // priorities: most overdue first (5+ days), then the most cross-protocol benefit
   const nP = x => x.tags.length;
   const overdue = x => x.since !== null && x.since >= 5;
-  const due = W.ex.filter(x => isRehab(x.id) && !x.optional && x.done < minWeek(x.id) && (st.equip === 'All' || x.equip === st.equip) && (!st.prot || x.tags.indexOf(st.prot) !== -1) && !(W.tdy[x.id] > 0) && inToday.indexOf(x.id) === -1 && !blockedToday(x.id, W, inToday) && !(x.since === 1 && T[x.id].ideal.times <= 3))
+  const due = W.ex.filter(x => isRehab(x.id) && !x.optional && x.done < minWeek(x.id) && (st.equip === 'All' || (x.equip === st.equip || x.equip === 'Both')) && (!st.prot || x.tags.indexOf(st.prot) !== -1) && !(W.tdy[x.id] > 0) && inToday.indexOf(x.id) === -1 && !blockedToday(x.id, W, inToday) && !(x.since === 1 && T[x.id].ideal.times <= 3))
     .sort((a,b) => (overdue(b) - overdue(a)) || (overdue(a) ? b.since - a.since : 0) || (nP(b) - nP(a)) || ((b.since===null?99:b.since) - (a.since===null?99:a.since)))
     .slice(0,3);
   const fv = 'C';
@@ -900,7 +903,7 @@ function viewToday(W){
 
   // search and Home/Gym, sticky while you scroll
   const anyF = st.prot || st.equip!=='All';
-  const match = x => (!st.prot || x.tags.indexOf(st.prot)!==-1) && (st.equip==='All' || x.equip===st.equip);
+  const match = x => (!st.prot || x.tags.indexOf(st.prot)!==-1) && (st.equip==='All' || (x.equip===st.equip || x.equip==='Both'));
   h += '<div class="tbar"><div class="tsearch"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B819A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'+
     '<label for="tq" class="hidden">Find an exercise to log</label><input id="tq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find an exercise" value="'+esc(st.tq)+'">'+
     (st.tq ? '<button class="tq-x" aria-label="Clear search" data-a="tq-clear">×</button>' : '')+'</div>'+
@@ -1073,7 +1076,7 @@ function undoRemove(){
 function openAdd(){ st.add = {q:'', view:'list', err:'', area:'All', eq:st.equip, f:{n:'', k:'reps', sets:3, r:10, t:30, s:false, l:false, q:st.equip === 'Gym' ? 'Gym' : 'Home', prot:null}}; renderAdd(); }
 function closeAdd(){ st.add = null; document.getElementById('add-root').innerHTML = ''; }
 function curBatchSet(){ const W = computeWeek(); const ds = dayState(W.today); return new Set(ds.ended ? [] : (ds.list || [])); }
-function addMatch(id){ const a = st.add; return (a.eq === 'All' || E[id].q === a.eq) && (a.area === 'All' || E[id].a === a.area); }
+function addMatch(id){ const a = st.add; return (a.eq === 'All' || (E[id].q === a.eq || E[id].q === 'Both')) && (a.area === 'All' || E[id].a === a.area); }
 function addCandidates(W){
   const busy = curBatchSet();
   return W.ex.filter(x => !x.optional && x.left > 0 && !busy.has(x.id) && !(W.tdy[x.id] > 0) && addMatch(x.id))
@@ -1569,7 +1572,7 @@ function swapOptions(outId){
   const cost = id => Math.min(per(id), Math.max(1, (W.ex.find(x => x.id === id) || {}).left || 1)) * setTime(id);
   const outCost = cost(outId);
   return W.ex.filter(x => x.id !== outId && !inWorkout.has(x.id) && skipped.indexOf(x.id) === -1 && !x.optional && x.left > 0 &&
-      (W.tdy[x.id]||0) < per(x.id) && (st.equip === 'All' || x.equip === st.equip) && !blockedToday(x.id, W, [...inWorkout].filter(z => z !== outId)))
+      (W.tdy[x.id]||0) < per(x.id) && (st.equip === 'All' || (x.equip === st.equip || x.equip === 'Both')) && !blockedToday(x.id, W, [...inWorkout].filter(z => z !== outId)))
     .map(x => {
       const why = [];
       let sc = 0;
@@ -1740,7 +1743,7 @@ function renderDay(){
 // ---------- Search to log ----------
 const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp overhead press', cph:'copenhagen cph adductor', pullup:'pullup pull up chin',
   splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad pulse hold', calf:'calf raise', sled:'sled adductor',
-  warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg',
+  warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg', bstance:'b stance b-stance rdl romanian deadlift kickstand staggered',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
 { const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
 function searchText(id){ return (E[id].n+' '+(E[id].kind||'')+' '+E[id].a+' '+E[id].q+' '+Object.keys(T[id].by).join(' ')+' '+(ALIAS[id]||'')).toLowerCase(); }
