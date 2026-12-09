@@ -275,6 +275,11 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .hs{font-size:13px;color:var(--soft);margin-top:3px}
 .hl{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:4px;margin-top:10px;font-size:12px;color:var(--muted)}.hl b{color:var(--text);font-weight:600}.hl b.ok{color:#7FD1A8}.hl em{font-style:normal;color:#5E5470}
 .wonrow{margin-top:8px}
+.fmini{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px}
+.fmini button{display:flex;flex-direction:column;gap:6px;border:none;background:none;padding:0;color:var(--soft);font:inherit;text-align:left}
+.fmini .t{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.fmini .t b{font-size:12px;font-weight:700}.fmini .t .ok{color:#7FD1A8;font-weight:700}
+.fmini .bar{height:4px;border-radius:2px;background:#2A2436;overflow:hidden}.fmini .bar i{display:block;height:100%;border-radius:2px}
 .fcard{margin-top:22px;background:var(--card);border-radius:20px;padding:16px 16px 10px}
 .fk{font-size:16px;font-weight:600}
 .frow{width:100%;display:flex;align-items:center;gap:10px;padding:11px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left}
@@ -427,7 +432,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.51';
+const APP_VERSION = '1.52';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -615,6 +620,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.52: Focus this week moved into the top card as mini bars
 // v1.51: Banded clamshell (activate first, left side, paired with Bulgarian/RDLs)
 // v1.50: Mobility first / Then strength labels, balanced start (2+1), Add mobility/strength, stripes in Everything else
 // v1.49: blue edge stripe for mobility, peach for strength in today's list
@@ -875,6 +881,13 @@ function batchesOf(ids){ const out = []; for (let i = 0; i < ids.length; i += 3)
 
 function protLeft(p, W){ const x = W.prot[p.id]; return p.id === 'Muscle' ? Math.max(0, x.t - x.d) : p.items.reduce((s2,[id,w]) => w > 0 && E[id] && !E[id].hidden ? s2 + Math.max(0, Math.min(w, minWeek(id)) - (W.wk[id] || 0)) : s2, 0); }
 function protMin(p, W){ let t = 0, d = 0; p.items.forEach(([id,w]) => { if (!(w > 0) || !E[id] || E[id].hidden) return; const m = Math.min(w, minWeek(id)); t += m; d += Math.min(m, W.wk[id] || 0); }); return {t, d}; }
+// compact focus strip inside the top card: rehab protocols, most behind first
+function focusMini(W){
+  const rows = P.filter(p => p.id !== 'Muscle').map(p => { const m = protMin(p, W); return {p, t:m.t, d:m.d, f:m.t ? m.d/m.t : 1}; }).filter(r => r.t > 0).sort((a,b) => a.f - b.f);
+  if (!rows.length) return '';
+  return '<div class="fmini">'+rows.map(r => { const left = r.t - r.d, done = left <= 0;
+    return '<button data-a="focus-open" data-v="'+esc(r.p.id)+'" aria-label="'+esc(r.p.name)+': '+(done ? 'minimum met' : left+' sets left to minimum')+'"><span class="t"><b style="color:'+TAGC[r.p.id]+'">'+TAGL[r.p.id]+'</b><span'+(done?' class="ok"':'')+'>'+(done ? '✓' : left+' left')+'</span></span><span class="bar"><i style="width:'+Math.round(Math.min(1,r.f)*100)+'%;background:'+(done?'#7FD1A8':'#FFB08A')+'"></i></span></button>'; }).join('')+'</div>';
+}
 function focusCard(W, inToday){
   const rows = P.filter(p => p.id !== 'Muscle').map(p => { const m = protMin(p, W); return {p, t:m.t, d:m.d, f:m.t ? m.d/m.t : 1}; }).filter(r => r.t > 0).sort((a,b) => a.f - b.f);
   // priorities: most overdue first (5+ days), then the most cross-protocol benefit
@@ -922,6 +935,7 @@ function viewToday(W){
       '<span class="hnum">'+(won ? '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>'+tdR+'</b><i>/'+RS.daily+'</i>')+'</span></div>'+
     '<div style="flex:1;min-width:0"><div class="hk">'+(won ? 'Day won' : 'Today\'s minimum')+'</div>'+(won ? '<div class="hs">'+tdR+' rehab sets done</div>' : '')+''+
       '<div class="hl"><span>Rehab <b'+(RS.done >= RS.min ? ' class="ok"' : '')+'>'+RS.done+' of '+RS.min+'</b><em>/'+RS.full+'</em></span><span>Muscle <b>'+RS.musDone+' of '+RS.mus+'</b></span></div></div></div>'+
+    focusMini(W)+
     '<div class="row-between" style="margin-top:16px;align-items:baseline"><span class="small" style="color:var(--soft);font-weight:600">This week</span><span class="small muted">'+RS.won+' of 5 days won</span></div>'+
     '<div class="wonrow">'+DAYN.map((d,i) => { const dd = new Date(ws); dd.setDate(dd.getDate()+i); const k = dkey(dd); const future = i > W.todayIdx; const n = RS.perDayR[i]; const w = n >= RS.daily;
       return '<button class="'+(i===W.todayIdx?'today ':'')+(w?'won':n?'part':'')+'" '+(future?'disabled ':'')+'aria-label="'+DAYN[i]+' '+dd.getDate()+' '+MON[dd.getMonth()]+': '+n+' rehab sets'+(w?', won':'')+'" data-a="day" data-v="'+k+'"><span>'+d[0]+'</span><i>'+(w ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#120F18" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '')+'</i></button>'; }).join('')+'</div>'+
@@ -1019,7 +1033,6 @@ function viewToday(W){
   h += '</div>';
 
   // This week: protocol rings, then everything else grouped by protocol
-  h += focusCard(W, curX.map(x => x.id));
   h += '<div class="section"><h2 style="font-size:18px;margin-bottom:4px">Everything else this week</h2>';
   const inToday = new Set(curX.map(x => x.id));
   // groups: rehab protocols most behind first (as in Focus), Muscle last
