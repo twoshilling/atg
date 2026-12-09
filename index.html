@@ -338,9 +338,13 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .xname{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px}
 .phlab{display:flex;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 0 0}
 .phlab::before{content:'';width:7px;height:7px;border-radius:4px;margin-right:8px;background:currentColor}
-.phlab.m{color:#8FB8FF}.phlab.s{color:#FFB08A}
+.phlab.a{color:#C9A2FF}.phlab.m{color:#8FB8FF}.phlab.s{color:#FFB08A}
+.xr.ph-a::before{background:#C9A2FF}
+.xr.ph-a{position:relative}.xr.ph-a .xico{margin-left:9px}
+.primechip{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;padding:11px 14px;border-radius:14px;border:1px dashed rgba(201,162,255,.5);background:rgba(201,162,255,.07);color:#C9A2FF;font:inherit;font-size:14px;text-align:left}
+.primechip b{color:var(--text);font-weight:600}.primechip .pcx{margin-left:auto;font-size:12.5px;color:var(--soft);white-space:nowrap}
 .xr.ph-m,.xr.ph-s{position:relative}
-.xr.ph-m::before,.xr.ph-s::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px}
+.xr.ph-a::before,.xr.ph-m::before,.xr.ph-s::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px}
 .xr.ph-m::before{background:#8FB8FF}.xr.ph-s::before{background:#FFB08A}
 .xr.ph-m .xico,.xr.ph-s .xico{margin-left:9px}
 .xico{border:none;background:none;padding:0;width:32px;flex-shrink:0;align-self:flex-start;margin-top:3px;display:flex}
@@ -423,13 +427,14 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.50';
+const APP_VERSION = '1.51';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
   warmup:{n:'Backward walk',a:'Legs',q:'Home',k:'dist'},
   backext:{n:'Back extension',a:'Back',q:'Gym',k:'reps',r:20,l:1},
   hipflex:{n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
+  clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'time',t:45,side:'left'},
   hipair:{n:'Hip airplane, banded',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
   qlfloor:{n:'QL stretch, floor',kind:'Extra',a:'Back',q:'Home',k:'reps',r:10,s:1},
   qlbackext:{n:'QL stretch, bench',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
@@ -477,8 +482,8 @@ const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
     ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
-    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]],['3× a week',[['bstance','3 × 10/side']]]]},
+    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',15,5,'5 × 45s, left side · 3× a week, before glute strength']],
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]],['3× a week',[['clam','5 × 45s left, first'],['bstance','3 × 10/side']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
     ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',4,4,'4 × 20 · Wed'],['cph',0,4,'4 × 30s/side · Wed · optional'],
@@ -559,6 +564,7 @@ const ICONS = {
   backext:[49.5,20,'M14 52 L34 36 M43 27 L46 32 L42 33','M34 36 L46 24','M20 54.5 L36.5 40.5 M28 54.5 V47.5'],
   qlfloor:[47,30.5,'M9 52.5 L32 47.5 L55 52.5 M41 34.5 L46.5 45 M37.5 35 L34 24.5 L42 25','M32 47.5 Q30.5 38 42 33',''],
   qlbackext:[51.5,32,'M13 51 L29 33 M42.5 33 L43.5 44.5 M38 31 L40.5 24.5 L47 27','M29 33 Q37 35.5 46 32.5','M23 39.5 L32 31.5 M17 54.5 L30 37 M31 54.5 V39 M11 51.5 L15 47.5'],
+  clam:[12,43,'M17 45 L36 48 M36 48 L44 51 L52 50 M20 46 L22 52','M36 48 L44 37 L52 49','M41.5 41 L43 50.5'],
   hipair:[15.5,29,'M21 31 L34.5 34 M34.5 34 L34.5 53.5 M25 32 L24 42','M34.5 34 L50 29.5','M34.5 45 L43 32'],
   hipflex:[32,12,'M32 18 V34 M32 21 L28.5 29 L27.5 34.5 M32 34 L31 44 L31 53.5 L36 53.5','M32 34 L42.5 33 L41.5 43.5 L45 43.5',''],
   goodmorn:[39.5,24.5,'M24 40 L38 42 L39 54 L44 54 M33.5 30 L36 35','M24 40 L36 28','M14 54.5 V42.5 H27 V54.5'],
@@ -609,6 +615,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.51: Banded clamshell (activate first, left side, paired with Bulgarian/RDLs)
 // v1.50: Mobility first / Then strength labels, balanced start (2+1), Add mobility/strength, stripes in Everything else
 // v1.49: blue edge stripe for mobility, peach for strength in today's list
 // v1.48: today's list puts mobility before strengthening
@@ -792,7 +799,7 @@ function row(x, W, o){
   const justLogged = st.pop && tlx.some(l => l.id === st.pop);
   // the full prescribed session for today is done: green card, + still there for extra sets
   const todayDone = tlx.length > 0 && tlx.length >= per;
-  return '<div class="xr'+(todayDone ? ' tdone' : '')+(o.ph && !todayDone ? (phase(x.id) < 2 ? ' ph-m' : ' ph-s') : '')+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
+  return '<div class="xr'+(todayDone ? ' tdone' : '')+(o.ph && !todayDone ? ' ph-'+'ams'[phase(x.id)] : '')+(st.swapIn===x.id?' swapin':'')+(justLogged && tlx.length >= per ? ' justdone' : '')+'">'+
     '<button class="xico" aria-label="'+esc(x.name)+' details" data-a="open" data-v="'+x.id+'">'+icon(x.id,32)+'</button>'+
     '<div style="flex:1;min-width:0">'+
       '<div class="row-between" style="align-items:flex-start;gap:8px"><button class="xname" data-a="open" data-v="'+x.id+'">'+star+'<span>'+esc(x.name)+'</span>'+ptags(x.tags)+(E[x.id].kind ? '<span class="ptag kind">'+E[x.id].kind+'</span>' : '')+lowTag+'</button>'+
@@ -833,9 +840,16 @@ function itemDone(x, W){ const sh = shareOf(x, W); return sh === 0 || (W.tdy[x.i
 const SAME_DAY_NOT = [['qlfloor','qlbackext']];
 // order within a day: warm-up, then mobility, then strengthening
 const MOBILITY = ['hipair','qlfloor','qlbackext','couch','pigeon','hiprot','butterfly','pancake'];
-function phase(id){ return id === 'warmup' ? 0 : MOBILITY.indexOf(id) !== -1 ? 1 : 2; }
-function phLab(mob){ return '<div class="phlab '+(mob ? 'm' : 's')+'">'+(mob ? 'Mobility first' : 'Then strength')+'</div>'; }
-function withPh(xs, f){ let last = null; return xs.map(x => { const m = phase(x.id) < 2; const lab = m !== last ? phLab(m) : ''; last = m; return lab + f(x); }).join(''); }
+// activation: done first, paired with glute strength work
+const PRIMERS = {clam:['bulgarian','rdl','bstance']};
+function phase(id){ return id === 'warmup' || PRIMERS[id] ? 0 : MOBILITY.indexOf(id) !== -1 ? 1 : 2; }
+function withPh(xs, f, pre){
+  const name = (ph, ids) => ph === 1 ? 'mobility' : ph === 2 ? 'strength' : ids.some(id => PRIMERS[id]) ? (ids.indexOf('warmup') !== -1 ? 'warm up & activate' : 'activate') : 'warm up';
+  let last = null, first = true;
+  return (pre || '') + xs.map((x, i) => { const ph = phase(x.id); let lab = '';
+    if (ph !== last) { const ids = xs.filter(z => phase(z.id) === ph).map(z => z.id); const n = name(ph, ids);
+      lab = '<div class="phlab '+'ams'[ph]+'">'+(first ? n.charAt(0).toUpperCase()+n.slice(1)+' first' : 'Then '+n)+'</div>'; first = false; }
+    last = ph; return lab + f(x); }).join(''); }
 function partnersOf(id){ const g = SAME_DAY_NOT.find(g => g.indexOf(id) !== -1); return g ? g.filter(z => z !== id) : []; }
 function blockedToday(id, W, picked){ return partnersOf(id).some(p => (W.tdy[p] || 0) > 0 || (picked && picked.indexOf(p) !== -1)); }
 function buildQueue(W, match){
@@ -940,6 +954,13 @@ function viewToday(W){
     take(true, 2); take(false, 1); take(null, 3 - picks.length);
     ds.list = picks.sort(byPos).concat(ds.added.filter(id => picks.indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
   const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || a[1] - b[1]).map(z => z[0]);
+  // a primer in the list brings one of its strength partners with it (once a day)
+  Object.keys(PRIMERS).forEach(pid => { if (cur.indexOf(pid) !== -1 && !(ds.paired || {})[pid] && !PRIMERS[pid].some(id => cur.indexOf(id) !== -1)) {
+    const pick = queue.find(id => PRIMERS[pid].indexOf(id) !== -1 && !blockedToday(id, W, cur));
+    ds.paired = Object.assign({}, ds.paired, {[pid]: 1}); if (pick) { ds.list.push(pick); cur.push(pick); } saveDay(ds); } });
+  // a strength partner in the list without its primer: offer it on top
+  const primeChip = Object.keys(PRIMERS).filter(pid => E[pid] && cur.indexOf(pid) === -1 && PRIMERS[pid].some(id => cur.indexOf(id) !== -1) && (() => { const x = find(pid); return x && match(x) && x.left > 0 && !(W.tdy[pid] > 0); })())
+    .map(pid => '<button class="primechip" data-a="add-one" data-v="'+pid+'"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Activate first: <b>'+esc(E[pid].n)+'</b></span></button>').join('');
   const curX = cur.map(find).filter(Boolean);
   const prevX = [];
   const nextPool = queue.filter(id => ds.list.indexOf(id) === -1 && !itemDone(find(id), W) && !blockedToday(id, W, ds.list));
@@ -972,14 +993,14 @@ function viewToday(W){
     h += '<div class="celebcard"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#7FD1A8" stroke-width="5"/><path d="M20 33l8 8 16-17" fill="none" stroke="#7FD1A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
       '<div style="font-size:19px;font-weight:600;margin-top:10px;color:#E6F7EE">Day won</div>'+
       '<div style="font-size:13px;color:#9FD9BC;margin-top:6px;line-height:1.5">Today\'s minimum is done: '+RSw.perDayR[W.todayIdx]+' rehab sets in '+todayMinutes(W)+' minutes.<br>'+RSw.won+' of 5 days won this week.</div></div>'+
-      withPh(prevX.concat(curX), x => row(x, W, {ph:1}))+
+      withPh(prevX.concat(curX), x => row(x, W, {ph:1}), primeChip)+
       '<button class="btn" style="margin-top:14px;height:50px" data-a="day-end">Done for today</button>';
   } else if (curDone) {
     const RSd = rehabStats(W); const tdR = RSd.perDayR[W.todayIdx]; const togo = Math.max(0, RSd.daily - tdR);
     h += '<h2 style="font-size:20px">'+(b === 0 ? curX.length+' done. Nice.' : 'Done. Nice.')+'</h2><div class="small muted" style="margin-top:3px">'+tdR+' of today\'s '+RSd.daily+' · '+togo+' to go</div>'+
       '<div class="wprog"><i style="flex:1;background:#7FD1A8"></i></div>';
     if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
-    h += withPh(curX, x => row(x, W, {ph:1}));
+    h += withPh(curX, x => row(x, W, {ph:1}), primeChip);
     h += add3Box(nextIds, nextMin);
   } else {
     // a batch in progress
@@ -991,7 +1012,7 @@ function viewToday(W){
     if (b > 0) h += prevX.map(x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>').join('');
     if (!flag('tip-circles')) h += '<div class="tip" style="margin:12px 0 4px"><span class="cc on" style="width:30px;height:30px;font-size:12px;flex-shrink:0" aria-hidden="true">8</span><span style="flex:1">Tap a circle to log a set. Tap a filled one to take a rep off, or hold it to delete. Tap ··· to swap, remove or change the weight.</span><button aria-label="Dismiss tip" data-a="tip-off">×</button></div>';
     const enough = b > 0 ? '<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--muted);text-decoration:none;font-size:14px" data-a="day-end">That\'s enough for today</button>' : '';
-    h += withPh(curX, x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>');
+    h += withPh(curX, x => '<div class="swr" data-sw="'+x.id+'"><div class="sw-bg" aria-hidden="true">Remove</div>'+row(x, W, {ph:1})+'</div>', primeChip);
     h += add3Box(nextIds, nextMin);
     if (false) h += '<div class="nextcard"><div><div style="font-size:14px;font-weight:600;color:var(--soft)">On a roll? '+nextIds.length+' more ready</div><div class="small muted" style="margin-top:2px">'+esc(nextIds.map(id => E[id].n).join(', '))+' · ~'+nextMin+' min</div></div></div>';
   }
@@ -1765,7 +1786,7 @@ function renderDay(){
 // ---------- Search to log ----------
 const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp overhead press', cph:'copenhagen cph adductor', pullup:'pullup pull up chin',
   splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad pulse hold', calf:'calf raise', sled:'sled adductor',
-  warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg', bstance:'b stance b-stance rdl romanian deadlift kickstand staggered',
+  clam:'clamshell clam shell banded glute activation', warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg', bstance:'b stance b-stance rdl romanian deadlift kickstand staggered',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
 { const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
 function searchText(id){ return (E[id].n+' '+(E[id].kind||'')+' '+E[id].a+' '+E[id].q+' '+Object.keys(T[id].by).join(' ')+' '+(ALIAS[id]||'')).toLowerCase(); }
