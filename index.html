@@ -432,11 +432,11 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.52';
+const APP_VERSION = '1.53';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
-  warmup:{n:'Backward walk',a:'Legs',q:'Home',k:'dist'},
+  warmup:{n:'Backward walk',a:'Legs',q:'Gym',k:'dist'},
   backext:{n:'Back extension',a:'Back',q:'Gym',k:'reps',r:20,l:1},
   hipflex:{n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
   clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'time',t:45,side:'left'},
@@ -620,6 +620,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.53: Backward walk gym only; Everything else grouped warm-up/mobility/strength; today's groups ordered by urgency
 // v1.52: Focus this week moved into the top card as mini bars
 // v1.51: Banded clamshell (activate first, left side, paired with Bulgarian/RDLs)
 // v1.50: Mobility first / Then strength labels, balanced start (2+1), Add mobility/strength, stripes in Everything else
@@ -967,7 +968,10 @@ function viewToday(W){
     const picks = []; const take = (want, n) => { for (const id of queue) { if (n <= 0) break; if (picks.indexOf(id) !== -1 || (want !== null && (phase(id) < 2) !== want) || blockedToday(id, W, picks)) continue; picks.push(id); n--; } };
     take(true, 2); take(false, 1); take(null, 3 - picks.length);
     ds.list = picks.sort(byPos).concat(ds.added.filter(id => picks.indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
-  const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || a[1] - b[1]).map(z => z[0]);
+  // urgency rank, fixed when an exercise joins today so rows don't jump about as you log
+  ds.rank = ds.rank || {}; let rk = false;
+  ds.list.forEach(id => { if (ds.rank[id] === undefined) { const q = queue.indexOf(id); ds.rank[id] = q === -1 ? 999 : q; rk = true; } }); if (rk) saveDay(ds);
+  const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || ds.rank[a[0]] - ds.rank[b[0]] || a[1] - b[1]).map(z => z[0]);
   // a primer in the list brings one of its strength partners with it (once a day)
   Object.keys(PRIMERS).forEach(pid => { if (cur.indexOf(pid) !== -1 && !(ds.paired || {})[pid] && !PRIMERS[pid].some(id => cur.indexOf(id) !== -1)) {
     const pick = queue.find(id => PRIMERS[pid].indexOf(id) !== -1 && !blockedToday(id, W, cur));
@@ -1049,10 +1053,10 @@ function viewToday(W){
       // under minimum first (overdue at the top), then most protocols covered, then most sets left; minimum met below
       const under = x => !x.optional && x.done < minWeek(x.id) ? 1 : 0;
       const od = x => x.since === null || x.since >= 5 ? 1 : 0;
-      const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (a.optional-b2.optional) || (under(b2) - under(a)) || (od(b2) - od(a)) || (od(a) && od(b2) ? sinceK(b2) - sinceK(a) : 0) ||
+      const active = xs.filter(x => x.optional || x.left > 0).sort((a,b2) => (phase(a.id) - phase(b2.id)) || (a.optional-b2.optional) || (under(b2) - under(a)) || (od(b2) - od(a)) || (od(a) && od(b2) ? sinceK(b2) - sinceK(a) : 0) ||
         (b2.tags.length - a.tags.length) || ((minWeek(b2.id) - b2.done) - (minWeek(a.id) - a.done)) || (b2.left - a.left) || byPos(a.id, b2.id));
       const done = xs.filter(x => !x.optional && x.left === 0);
-      h += '<div class="grp-body">'+active.map(x => { const bl = blockedToday(x.id, W, curX.map(z => z.id)); return row(x, W, bl ? {sub: E[x.id].n.indexOf('QL') === 0 ? 'Not today: doing the other QL stretch' : 'Not today', ph:1} : {add:true, ph:1}); }).join('')+done.map(x => rowDone(x)).join('')+'</div>';
+      h += '<div class="grp-body">'+withPh(active, x => { const bl = blockedToday(x.id, W, curX.map(z => z.id)); return row(x, W, bl ? {sub: E[x.id].n.indexOf('QL') === 0 ? 'Not today: doing the other QL stretch' : 'Not today', ph:1} : {add:true, ph:1}); })+done.map(x => rowDone(x)).join('')+'</div>';
     }
   });
   h += '<button class="linkbtn newex" data-a="new-custom">Not listed? Create an exercise</button>';
