@@ -432,7 +432,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.53';
+const APP_VERSION = '1.54';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -620,6 +620,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.54: today's list hides exercises that don't match Home/Gym (unless already logged)
 // v1.53: Backward walk gym only; Everything else grouped warm-up/mobility/strength; today's groups ordered by urgency
 // v1.52: Focus this week moved into the top card as mini bars
 // v1.51: Banded clamshell (activate first, left side, paired with Bulgarian/RDLs)
@@ -971,7 +972,8 @@ function viewToday(W){
   // urgency rank, fixed when an exercise joins today so rows don't jump about as you log
   ds.rank = ds.rank || {}; let rk = false;
   ds.list.forEach(id => { if (ds.rank[id] === undefined) { const q = queue.indexOf(id); ds.rank[id] = q === -1 ? 999 : q; rk = true; } }); if (rk) saveDay(ds);
-  const cur = ds.list.filter(id => E[id] && !E[id].hidden).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || ds.rank[a[0]] - ds.rank[b[0]] || a[1] - b[1]).map(z => z[0]);
+  // an exercise that doesn't belong to the current place (Home/Gym) drops out unless you've already logged it today
+  const cur = ds.list.filter(id => E[id] && !E[id].hidden && ((() => { const x = find(id); return x && match(x); })() || W.tdy[id] > 0)).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || ds.rank[a[0]] - ds.rank[b[0]] || a[1] - b[1]).map(z => z[0]);
   // a primer in the list brings one of its strength partners with it (once a day)
   Object.keys(PRIMERS).forEach(pid => { if (cur.indexOf(pid) !== -1 && !(ds.paired || {})[pid] && !PRIMERS[pid].some(id => cur.indexOf(id) !== -1)) {
     const pick = queue.find(id => PRIMERS[pid].indexOf(id) !== -1 && !blockedToday(id, W, cur));
