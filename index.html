@@ -280,6 +280,9 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .fmini .t{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .fmini .t b{font-size:12px;font-weight:700}.fmini .t .ok{color:#7FD1A8;font-weight:700}
 .fmini .bar{height:4px;border-radius:2px;background:#2A2436;overflow:hidden}.fmini .bar i{display:block;height:100%;border-radius:2px}
+.mseg{display:inline-flex;background:#231E2E;border-radius:10px;padding:2px;margin:6px 0 2px}
+.mseg button{border:none;background:none;padding:6px 11px;border-radius:8px;font:inherit;font-size:12.5px;font-weight:600;color:#8B819A}
+.mseg button.on{background:#3A3248;color:#F4EFF8}
 .fcard{margin-top:22px;background:var(--card);border-radius:20px;padding:16px 16px 10px}
 .fk{font-size:16px;font-weight:600}
 .frow{width:100%;display:flex;align-items:center;gap:10px;padding:11px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left}
@@ -452,13 +455,13 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.59';
+const APP_VERSION = '1.60';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
   warmup:{n:'Backward walk',a:'Legs',q:'Gym',k:'dist'},
   backext:{n:'Back extension',a:'Back',q:'Gym',k:'reps',r:20,l:1},
-  hipflex:{n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
+  hipflex:{vars:['Standard','Monkey foot'],n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
   clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'time',t:45,side:'left'},
   hipair:{n:'Hip airplane, banded',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
   qlfloor:{n:'QL stretch, floor',kind:'Extra',a:'Back',q:'Home',k:'reps',r:10,s:1},
@@ -630,6 +633,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.60: Hip flexors: Standard / Monkey foot switch on the row, saved on each set and shown in history
 // v1.59: Hang and Romanian deadlift optional: never suggested or counted in the minimum, still loggable
 // v1.58: rehab only: General ATG muscle removed (traditional lifts hidden, history kept); Bulgarian, calf raise, tibialis raise moved to Hip
 // v1.57: Muscles view in Progress: weekly working sets per muscle, tracker sets + Strong workouts
@@ -667,6 +671,11 @@ function setH(id, v){ hPref[id] = v; try { localStorage.setItem('atg-height', JS
 function hInches(p){ if (!p) return null; if (p === 'floor') return 0; if (p[0] === 's') return (+p.slice(1)) * STEP_IN; if (p.indexOf('in:') === 0) return +p.slice(3); return null; }
 function hLabel(p){ if (!p) return ''; if (p === 'floor') return 'Floor'; if (p[0] === 's') return 'Step '+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+' in'; }
 function hShort(p){ if (!p) return ''; if (p === 'floor') return 'floor'; if (p[0] === 's') return 'S'+p.slice(1); return (Math.round(+p.slice(3)*10)/10)+'in'; }
+// ways of doing one exercise (e.g. Hip flexors: Standard or Monkey foot); the choice sticks and is saved on each set
+const varPref = readJSONsafe('atg-var');
+function readJSONsafe(k){ try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch(e){ return {}; } }
+function curVar(id){ const vs = E[id] && E[id].vars; if (!vs) return 0; const i = varPref[id] || 0; return i < vs.length ? i : 0; }
+function setVar(id, i){ varPref[id] = i; try { localStorage.setItem('atg-var', JSON.stringify(varPref)); } catch(e){} }
 let holdPref = {}; try { holdPref = JSON.parse(localStorage.getItem('atg-hold') || '{}') || {}; } catch(e){}
 function holdMode(id){ return !!holdPref[id]; }
 function setHoldMode(id, on){ holdPref[id] = !!on; try { localStorage.setItem('atg-hold', JSON.stringify(holdPref)); } catch(e){} }
@@ -828,7 +837,7 @@ function row(x, W, o){
       '<div class="row-between" style="align-items:flex-start;gap:8px"><button class="xname" data-a="open" data-v="'+x.id+'">'+star+'<span>'+esc(x.name)+'</span>'+ptags(x.tags)+(E[x.id].kind ? '<span class="ptag kind">'+E[x.id].kind+'</span>' : '')+lowTag+'</button>'+
       '<span style="display:flex;align-items:center;flex-shrink:0;margin-top:1px"><span class="small muted'+(justLogged?' bump':'')+'" style="font-variant-numeric:tabular-nums">'+status+'</span>'+
       '<button class="more" aria-label="More for '+esc(x.name)+'" data-a="menu" data-v="'+x.id+'"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>'+
-      '<div class="xmeta">'+meta+'</div><div class="circles">'+c+(o.add ? '<span class="hist-wrap">'+(o.aside || '')+'<button class="addic" aria-label="Add '+esc(x.name)+' to today" title="Add to today" data-a="add-pick" data-v="'+x.id+'"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></span>' : (o.aside || ''))+
+      '<div class="xmeta">'+meta+'</div>'+(E[x.id].vars ? '<div class="mseg" role="group" aria-label="How you\'re doing it">'+E[x.id].vars.map((vn,i) => '<button class="'+(curVar(x.id)===i?'on':'')+'" aria-pressed="'+(curVar(x.id)===i)+'" data-a="var-set" data-v="'+x.id+':'+i+'">'+esc(vn)+'</button>').join('')+'</div>' : '')+'<div class="circles">'+c+(o.add ? '<span class="hist-wrap">'+(o.aside || '')+'<button class="addic" aria-label="Add '+esc(x.name)+' to today" title="Add to today" data-a="add-pick" data-v="'+x.id+'"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button></span>' : (o.aside || ''))+
         (todayDone ? (() => { const lv = feltToday(x.id, tlx); return '<button class="fi l'+lv+'" aria-label="Felt it in the right spot: '+(lv ? FELT[lv-1][1] : 'not answered')+'. Tap to change" title="'+(lv ? 'Felt it: '+FELT[lv-1][1] : 'Felt it in the right spot?')+'" data-a="felt-cycle" data-v="'+x.id+'">'+feltIcon(lv)+'</button>'; })() : '')+'</div>'+
     '</div></div>';
 }
@@ -1414,7 +1423,7 @@ function logChips(ls){
   const e = E[ls[0].ex]; const loads = [...new Set(ls.map(l => l.load||0))];
   const txt = l => e.k === 'time' || e.k === 'fail' || (l.secs && !l.reps) ? fmtSecs(l.secs||0) : e.k === 'dist' ? '✓' : String(l.reps||0)+(loads.length > 1 && l.load ? '·'+(Math.round(l.load*10)/10) : '');
   const t = T[ls[0].ex]; const ghosts = t && t.target > 0 ? Math.max(0, (t.ideal.per || 0) - ls.length) : 0;
-  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+((f => f ? '<span class="lkg" style="color:#7FD1A8">◎ '+FELT[f-1][1]+'</span>' : '')(ls.reduce((m,l) => Math.max(m, l.felt || 0), 0)))+'</span>';
+  return '<span class="lchips" aria-label="'+ls.length+(ghosts ? ' of '+(ls.length+ghosts) : '')+' sets">'+ls.map(l => '<span class="lchip">'+txt(l)+'</span>').join('')+'<span class="lchip ghost"></span>'.repeat(ghosts)+((() => { const id0 = ls[0] && ls[0].ex; const vs = id0 && E[id0] && E[id0].vars; if (!vs) return ''; const u = [...new Set(ls.map(l => l.vr || 0))]; return u.length === 1 ? (u[0] ? '<span class="lkg">'+esc(vs[u[0]])+'</span>' : '') : '<span class="lkg">'+u.map(i => esc(vs[i])).join(' + ')+'</span>'; })())+([...new Set(ls.map(l => l.h || ''))].filter(Boolean).length === 1 ? '<span class="lkg">'+hLabel(ls.find(l => l.h).h)+'</span>' : '')+(loads.length === 1 && loads[0] ? '<span class="lkg">'+kg(loads[0])+'</span>' : loads.length > 1 ? '<span class="lkg">kg</span>' : '')+((f => f ? '<span class="lkg" style="color:#7FD1A8">◎ '+FELT[f-1][1]+'</span>' : '')(ls.reduce((m,l) => Math.max(m, l.felt || 0), 0)))+'</span>';
 }
 function dayTitle(d){ const x = new Date(d+'T12:00:00'); const y = new Date(); y.setDate(y.getDate()-1);
   return d === dkey(new Date()) ? 'Today' : d === dkey(y) ? 'Yesterday' : DAYFULL[(x.getDay()+6)%7]+' '+x.getDate()+' '+MON[x.getMonth()]+(x.getFullYear() !== new Date().getFullYear() ? ' '+x.getFullYear() : ''); }
@@ -1655,6 +1664,7 @@ function circleLog(id){
   if (e.k === 'time' || e.k === 'fail') entry.secs = l && l.secs ? l.secs : (e.t||30);
   if (e.l && curLoad(id)) entry.load = curLoad(id);
   if (e.ht && curH(id)) entry.h = curH(id);
+  if (e.vars && curVar(id)) entry.vr = curVar(id);
   if (e.s) entry.side = l && l.side ? l.side : 'Both';
   st.pop = entry.id; setFlag('tip-circles');
   commitLog(entry, {quiet:true});
@@ -1988,6 +1998,7 @@ document.addEventListener('click', ev => {
     case 'menu-w': openMenu(v, 'weight'); break;
     case 'menu-weight': st.menu.view = 'weight'; renderMenu(); break;
     case 'menu-height': st.menu.view = 'height'; renderMenu(); break;
+    case 'var-set': { const [vid, vi] = v.split(':'); setVar(vid, +vi); render(); break; }
     case 'menu-hold': setHoldMode(v, !holdMode(v)); render(); renderMenu(); break;
     case 'menu-h': openMenu(v, 'height'); break;
     case 'h-set': { const [id, p] = v.split(':'); setH(id, p); render(); break; }
@@ -2064,7 +2075,7 @@ document.addEventListener('click', ev => {
     case 'treset': stopTimer(); st.timer = null; renderSheet(); break;
     case 'log': {
       const id = st.sheet, e = E[id], f = st.form, now = new Date();
-      const entry = {id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), ex:id, ts:now.getTime(), date:dkey(now)}; if (E[id].ht && curH(id)) entry.h = curH(id); if (f.effort) { entry.effort = f.effort; entry.rated = 1; }
+      const entry = {id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), ex:id, ts:now.getTime(), date:dkey(now)}; if (E[id].ht && curH(id)) entry.h = curH(id); if (E[id].vars && curVar(id)) entry.vr = curVar(id); if (f.effort) { entry.effort = f.effort; entry.rated = 1; }
       if (e.k === 'reps') entry.reps = f.reps;
       if (e.k === 'time' || e.k === 'fail') entry.secs = f.secs;
       if (e.l && f.load) entry.load = f.load;
