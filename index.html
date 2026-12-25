@@ -455,7 +455,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.61';
+const APP_VERSION = '1.62';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -464,8 +464,7 @@ const E = {
   hipflex:{vars:['Standard','Monkey foot'],n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
   clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'time',t:45,side:'left'},
   hipair:{n:'Hip airplane, banded',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
-  qlfloor:{n:'QL stretch, floor',kind:'Extra',a:'Back',q:'Home',k:'reps',r:10,s:1},
-  qlbackext:{n:'QL stretch, bench',kind:'Extra',a:'Back',q:'Gym',k:'reps',r:10,s:1},
+  qlfloor:{vars:['Floor','Bench'],varAt:{Home:0,Gym:1},n:'QL stretch',kind:'Extra',a:'Back',q:'Both',k:'reps',r:10,s:1},
   splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1,ht:1},
   goodmorn:{n:'Seated goodmorning',a:'Back',q:'Home',k:'reps',r:12,l:1},
   couch:{n:'Couch stretch',a:'Hips',q:'Home',k:'reps',r:20,s:1,hold:60},
@@ -511,8 +510,8 @@ const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
     ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
-    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['qlbackext',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',15,5,'5 × 45s, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]],['3× a week',[['clam','5 × 45s left, first'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
+    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',15,5,'5 × 45s, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side']]],['3× a week',[['clam','5 × 45s left, first'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
     ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',0,4,'4 × 20 · Wed · not suggested'],['cph',0,4,'4 × 30s/side · Wed · optional'],
@@ -581,7 +580,7 @@ const ICONS = {
   warmup:[34,14,'M33.5 20 L31 34 M33 23 L40 27 L46 27 M31 34 L36 44 L34.5 53.5 L39.5 53.5','M31 34 L24 43.5 L18.5 53','M48 40 H55 M50 45 H56'],
   backext:[49.5,20,'M14 52 L34 36 M43 27 L46 32 L42 33','M34 36 L46 24','M20 54.5 L36.5 40.5 M28 54.5 V47.5'],
   qlfloor:[47,30.5,'M9 52.5 L32 47.5 L55 52.5 M41 34.5 L46.5 45 M37.5 35 L34 24.5 L42 25','M32 47.5 Q30.5 38 42 33',''],
-  qlbackext:[51.5,32,'M13 51 L29 33 M42.5 33 L43.5 44.5 M38 31 L40.5 24.5 L47 27','M29 33 Q37 35.5 46 32.5','M23 39.5 L32 31.5 M17 54.5 L30 37 M31 54.5 V39 M11 51.5 L15 47.5'],
+  _qlb:[51.5,32,'M13 51 L29 33 M42.5 33 L43.5 44.5 M38 31 L40.5 24.5 L47 27','M29 33 Q37 35.5 46 32.5','M23 39.5 L32 31.5 M17 54.5 L30 37 M31 54.5 V39 M11 51.5 L15 47.5'],
   clam:[12,43,'M17 45 L36 48 M36 48 L44 51 L52 50 M20 46 L22 52','M36 48 L44 37 L52 49','M41.5 41 L43 50.5'],
   hipair:[15.5,29,'M21 31 L34.5 34 M34.5 34 L34.5 53.5 M25 32 L24 42','M34.5 34 L50 29.5','M34.5 45 L43 32'],
   hipflex:[32,12,'M32 18 V34 M32 21 L28.5 29 L27.5 34.5 M32 34 L31 44 L31 53.5 L36 53.5','M32 34 L42.5 33 L41.5 43.5 L45 43.5',''],
@@ -633,6 +632,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.62: QL stretch floor and bench merged into one QL stretch with a Floor | Bench switch (8 a week)
 // v1.61: Hip airplane moves to 'Warm up & activate' and is paired with the Banded clamshell
 // v1.60: Hip flexors: Standard / Monkey foot switch on the row, saved on each set and shown in history
 // v1.59: Hang and Romanian deadlift optional: never suggested or counted in the minimum, still loggable
@@ -652,8 +652,9 @@ function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.
 // v1.45: 'In the right spot?' Barely / Some / Strong after a session, target icon on the green card
 // v1.44: Home/Gym/All each keep their own list for the day
 // v1.43: Couch stretch pulse merged into Couch stretch
-const MERGED = {couchpulse:'couch'};
-function migrateIds(arr){ const wks = []; (arr || []).forEach(l => { if (l && MERGED[l.ex]) { l.ex = MERGED[l.ex]; wks.push(weekKey(l.date)); } }); return wks; }
+const MERGED = {couchpulse:'couch', qlbackext:'qlfloor'};
+const MERGED_VR = {qlbackext:1};   // the old exercise becomes this choice of the merged one
+function migrateIds(arr){ const wks = []; (arr || []).forEach(l => { if (l && MERGED[l.ex]) { if (MERGED_VR[l.ex]) l.vr = MERGED_VR[l.ex]; l.ex = MERGED[l.ex]; wks.push(weekKey(l.date)); } }); return wks; }
 function migrateLists(){ ['atg-up','atg-skip','atg-day'].forEach(k => { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) return; let ch = false;
   ['ids','list','added'].forEach(f => { if (Array.isArray(o[f])) o[f] = [...new Set(o[f].map(id => { if (MERGED[id]) { ch = true; return MERGED[id]; } return id; }))]; });
   if (ch) localStorage.setItem(k, JSON.stringify(o)); } catch(e){} }); }
@@ -675,8 +676,10 @@ function hShort(p){ if (!p) return ''; if (p === 'floor') return 'floor'; if (p[
 // ways of doing one exercise (e.g. Hip flexors: Standard or Monkey foot); the choice sticks and is saved on each set
 const varPref = readJSONsafe('atg-var');
 function readJSONsafe(k){ try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' ? v : {}; } catch(e){ return {}; } }
-function curVar(id){ const vs = E[id] && E[id].vars; if (!vs) return 0; const i = varPref[id] || 0; return i < vs.length ? i : 0; }
-function setVar(id, i){ varPref[id] = i; try { localStorage.setItem('atg-var', JSON.stringify(varPref)); } catch(e){} }
+function varKey(id){ return E[id] && E[id].varAt && st.equip !== 'All' ? id+'|'+st.equip : id; }
+function curVar(id){ const vs = E[id] && E[id].vars; if (!vs) return 0; const k = varKey(id);
+  const i = varPref[k] !== undefined ? varPref[k] : (k !== id ? E[id].varAt[st.equip] : 0) || 0; return i < vs.length ? i : 0; }
+function setVar(id, i){ varPref[varKey(id)] = i; try { localStorage.setItem('atg-var', JSON.stringify(varPref)); } catch(e){} }
 let holdPref = {}; try { holdPref = JSON.parse(localStorage.getItem('atg-hold') || '{}') || {}; } catch(e){}
 function holdMode(id){ return !!holdPref[id]; }
 function setHoldMode(id, on){ holdPref[id] = !!on; try { localStorage.setItem('atg-hold', JSON.stringify(holdPref)); } catch(e){} }
@@ -870,9 +873,9 @@ function shareOf(x, W){ const per = minPer(x.id); const td = W.tdy[x.id] || 0; r
 function itemDone(x, W){ const sh = shareOf(x, W); return sh === 0 || (W.tdy[x.id] || 0) >= sh; }
 
 // Exercises that shouldn't share a day (same stretch, different place)
-const SAME_DAY_NOT = [['qlfloor','qlbackext']];
+const SAME_DAY_NOT = [];
 // order within a day: warm-up, then mobility, then strengthening
-const MOBILITY = ['qlfloor','qlbackext','couch','pigeon','hiprot','butterfly','pancake'];
+const MOBILITY = ['qlfloor','couch','pigeon','hiprot','butterfly','pancake'];
 // activation: done first, paired with glute strength work
 const PRIMERS = {clam:['bulgarian','rdl','bstance']};
 // warm-up pairs: when one joins today, the other comes with it (once a day, so a swipe-away sticks)
@@ -1929,7 +1932,7 @@ const ALIAS = {tib:'tib tibialis shin', rdl:'rdl romanian deadlift', ohp:'ohp ov
   splitsq:'split squat atg', hipflex:'hip flexor', couch:'couch stretch quad pulse hold', calf:'calf raise', sled:'sled adductor',
   legraise:'hanging leg raise knee raise core abs', clam:'clamshell clam shell banded glute activation', warmup:'warm up backward walk reverse', facepull:'face pull band pull apart', er:'external rotation rotator cuff', petersen:'petersen step down slant it band', slbackext:'single leg one leg unilateral back extension 1-leg', bstance:'b stance b-stance rdl romanian deadlift kickstand staggered',
   goodmorn:'good morning goodmorning', backext:'back extension hyperextension', hang:'dead hang bar', butterfly:'butterfly adductor', pancake:'pancake straddle'};
-{ const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlbackext:'ql stretch back extension', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
+{ const old = {bulgarian:'bulgarian split squat bss rear foot elevated', warmup:'atg warm-up warm up backward walking', backext:'back extension progression', qlfloor:'ql stretch floor bench back extension quadratus lumborum', pancake:'pancake standing pulse', facepull:'face pull band pull-apart pull apart', er:'shoulder external rotation', petersen:'petersen step-down slant board'}; Object.keys(old).forEach(k => { ALIAS[k] = (ALIAS[k] ? ALIAS[k]+' ' : '')+old[k]; }); }
 function searchText(id){ return (E[id].n+' '+(E[id].kind||'')+' '+E[id].a+' '+E[id].q+' '+Object.keys(T[id].by).join(' ')+' '+(ALIAS[id]||'')).toLowerCase(); }
 function renderSearch(q){
   const box = document.getElementById('tres'); if (!box) return;
