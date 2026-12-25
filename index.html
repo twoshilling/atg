@@ -452,7 +452,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.58';
+const APP_VERSION = '1.59';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -512,14 +512,14 @@ const P = [
    plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side'],['qlbackext','2 × 10/side']]],['3× a week',[['clam','5 × 45s left, first'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
-    ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',4,4,'4 × 20 · Wed'],['cph',0,4,'4 × 30s/side · Wed · optional'],
+    ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',0,4,'4 × 20 · Wed · not suggested'],['cph',0,4,'4 × 30s/side · Wed · optional'],
     ['goodmorn',3,3,'3 × 20 · Mon'],['pancake',3,3,'3 × 20 · Wed'],['splitsq',3,3,'3 × 8/side · Fri']],
    plan:[['Mon',[['sled','1 × 10 min'],['goodmorn','3 × 20'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couch','3 × 20/side']]],
          ['Wed',[['sled','1 × 10 min'],['rdl','4 × 20'],['cph','4 × 30s/side'],['pancake','3 × 20'],['pigeon','3 × 20/side']]],
          ['Fri',[['sled','1 × 10 min'],['splitsq','3 × 8/side'],['hipflex','3 × 20'],['pigeon','3 × 20/side'],['couch','3 × 20/side']]]]},
   {id:'Shoulder',name:'Shoulder',sub:'2× a week minimum, alternating',items:[
     ['facepull',4,2,'2 × 10'],['er',4,2,'2–3 × 8/side'],['powell',4,2,'2–3 × 8/side'],['trap3',4,2,'2 × 8'],
-    ['pullover',4,2,'2 × 12'],['hang',4,2,'2 × to failure'],['ohp',2,2,'2 × up to 8 · workout 1'],['row',2,2,'2 × 10/side · workout 2']],
+    ['pullover',4,2,'2 × 12'],['hang',0,2,'2 × to failure · not suggested'],['ohp',2,2,'2 × up to 8 · workout 1'],['row',2,2,'2 × 10/side · workout 2']],
    plan:[['Workout 1',[['facepull','2 × 10'],['er','2–3 × 8/side'],['powell','2–3 × 8/side'],['trap3','2 × 8'],['pullover','2 × 12'],['hang','2 × to failure'],['ohp','2 × up to 8']]],
          ['Workout 2',[['facepull','2 × 10'],['er','2–3 × 8/side'],['powell','2–3 × 8/side'],['trap3','2 × 8'],['pullover','2 × 12'],['hang','2 × to failure'],['row','2 × 10/side']]]]},
   {id:'IT band',name:'IT band',sub:'2× a week minimum',items:[['petersen',4,2,'2 × 10/leg'],['slbackext',4,2,'2 × 10/side']],
@@ -630,6 +630,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.59: Hang and Romanian deadlift optional: never suggested or counted in the minimum, still loggable
 // v1.58: rehab only: General ATG muscle removed (traditional lifts hidden, history kept); Bulgarian, calf raise, tibialis raise moved to Hip
 // v1.57: Muscles view in Progress: weekly working sets per muscle, tracker sets + Strong workouts
 // v1.56: Hamstring curl added to Hip (3 × 10, 3× a week)
