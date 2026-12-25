@@ -455,14 +455,14 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.63';
+const APP_VERSION = '1.64';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
   warmup:{n:'Backward walk',a:'Legs',q:'Gym',k:'dist'},
   backext:{n:'Back extension',a:'Back',q:'Gym',k:'reps',r:20,l:1},
   hipflex:{vars:['Standard','Monkey foot'],n:'Hip flexors',a:'Hips',q:'Home',k:'reps',r:20,l:1},
-  clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'time',t:45,side:'left'},
+  clam:{n:'Banded clamshell',kind:'Extra',a:'Glutes',q:'Both',k:'reps',r:20,side:'left'},
   hipair:{n:'Hip airplane',kind:'Physio',a:'Hips',q:'Home',k:'reps',r:10,s:1},
   qlfloor:{vars:['Floor','Bench'],varAt:{Home:0,Gym:1},n:'QL stretch',kind:'Extra',a:'Back',q:'Both',k:'reps',r:10,s:1},
   splitsq:{n:'ATG split squat',a:'Legs',q:'Home',k:'reps',r:8,s:1,l:1,ht:1},
@@ -510,8 +510,8 @@ const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
     ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
-    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',6,2,'2 × 45s, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side']]],['3× a week',[['clam','2 × 45s left, after Hip airplane'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
+    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',6,2,'2 × 20, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side']]],['3× a week',[['clam','2 × 20 left, after Hip airplane'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
     ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',0,4,'4 × 20 · Wed · not suggested'],['cph',0,4,'4 × 30s/side · Wed · optional'],
@@ -632,6 +632,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.64: Banded clamshell logged as reps (20 per set)
 // v1.63: Hip airplane (renamed) before Banded clamshell; clamshell 2 × 45s a session
 // v1.62: QL stretch floor and bench merged into one QL stretch with a Floor | Bench switch (8 a week)
 // v1.61: Hip airplane moves to 'Warm up & activate' and is paired with the Banded clamshell
