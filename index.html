@@ -455,7 +455,7 @@ body.resting .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 <div id="add-root"></div>
 <script>
 'use strict';
-const APP_VERSION = '1.64';
+const APP_VERSION = '1.65';
 // ---------- Exercise library ----------
 // k: reps | time | fail | dist ; s: per side ; l: track load ; r: default reps ; t: default seconds
 const E = {
@@ -510,8 +510,8 @@ const P = [
   {id:'Hip',name:'Hip',sub:'2× a week minimum',items:[
     ['warmup',2,1,'1 × 100 yards forward and back'],['backext',4,2,'2 × 20'],['hipflex',4,2,'2 × 20'],
     ['splitsq',4,2,'2 × 8/side'],['goodmorn',4,2,'2 × 12'],['couch',4,2,'2 × 20/side pulse, or 1 min/side hold'],
-    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['bstance',9,3,'3 × 10/side · 3× a week'],['clam',6,2,'2 × 20, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
-   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side']]],['3× a week',[['clam','2 × 20 left, after Hip airplane'],['bstance','3 × 10/side'],['hamcurl','3 × 10']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
+    ['pigeon',4,2,'2 × 20'],['butterfly',4,2,'2 × 20'],['hiprot',0,1,'1 × 1 min each side · optional'],['hipair',6,2,'2 × 10/side · physio'],['qlfloor',8,2,'2 × 10/side · extra'],['bstance',21,3,'3 × 10/side · every day'],['clam',6,2,'2 × 20, left side · 3× a week, before glute strength'],['hamcurl',9,3,'3 × 10 · 3× a week'],['bulgarian',6,3,'3 × 10/side · 2× a week'],['calf',3,3,'3 × 12/leg · 1× a week'],['tib',3,3,'3 × 20 · 1× a week']],
+   plan:[['Each workout (2× a week)',[['warmup','1 × 100 yd'],['backext','2 × 20'],['hipflex','2 × 20'],['splitsq','2 × 8/side'],['goodmorn','2 × 12'],['couch','2 × 20/side'],['pigeon','2 × 20'],['butterfly','2 × 20'],['hiprot','1 × 1 min/side (optional)'],['hipair','2 × 10/side'],['qlfloor','2 × 10/side']]],['3× a week',[['clam','2 × 20 left, after Hip airplane'],['hamcurl','3 × 10']]],['Every day',[['bstance','3 × 10/side']]],['2× a week',[['bulgarian','3 × 10/side']]],['1× a week',[['calf','3 × 12/leg'],['tib','3 × 20']]]]},
   {id:'Groin',name:'Groin',sub:'3-day plan',items:[
     ['sled',3,1,'1 × 10 min · Mon, Wed, Fri'],['pigeon',9,3,'3 × 20/side · Mon, Wed, Fri'],['hipflex',6,3,'3 × 20 · Mon, Fri'],
     ['couch',6,3,'3 × 20/side pulse · Mon, Fri'],['rdl',0,4,'4 × 20 · Wed · not suggested'],['cph',0,4,'4 × 30s/side · Wed · optional'],
@@ -632,6 +632,7 @@ let logs = [];
 let storageOk = true;
 function load(){ try { const raw = localStorage.getItem(KEY); logs = raw ? JSON.parse(raw).logs || [] : []; } catch(e){ storageOk = false; logs = []; } }
 // v1.13: only Easy/OK/Hard answers you tap count; older 1-5 ratings (mostly auto-filled) are removed
+// v1.65: B-stance RDL every day (3 × 10/side), always in today's list
 // v1.64: Banded clamshell logged as reps (20 per set)
 // v1.63: Hip airplane (renamed) before Banded clamshell; clamshell 2 × 45s a session
 // v1.62: QL stretch floor and bench merged into one QL stretch with a Floor | Bench switch (8 a week)
@@ -882,6 +883,8 @@ const MOBILITY = ['qlfloor','couch','pigeon','hiprot','butterfly','pancake'];
 const PRIMERS = {clam:['bulgarian','rdl','bstance']};
 // warm-up pairs: when one joins today, the other comes with it (once a day, so a swipe-away sticks)
 const LINKED = [['hipair','clam']];
+// exercises done every day: always in today's list (once a day, so a swipe-away sticks)
+const DAILY = ['bstance'];
 const FIRST = ['hipair','clam'];   // fixed order at the top of the day
 function firstIx(id){ const i = FIRST.indexOf(id); return i === -1 ? 99 : i; }
 function phase(id){ return id === 'warmup' || id === 'hipair' || PRIMERS[id] ? 0 : MOBILITY.indexOf(id) !== -1 ? 1 : 2; }
@@ -1001,13 +1004,16 @@ function viewToday(W){
   if (!Array.isArray(ds.list)) {
     // start balanced: 2 mobility + 1 strength where possible, topped up from the queue
     const picks = []; const take = (want, n) => { for (const id of queue) { if (n <= 0) break; if (picks.indexOf(id) !== -1 || (want !== null && (phase(id) < 2) !== want) || blockedToday(id, W, picks)) continue; picks.push(id); n--; } };
-    take(true, 2); take(false, 1); take(null, 3 - picks.length);
+    DAILY.forEach(id => { const x = find(id); if (x && match(x) && x.left > 0 && !blockedToday(id, W, picks)) picks.push(id); });
+    take(true, 2); take(false, picks.some(id => phase(id) === 2) ? 0 : 1); take(null, 3 - picks.length);
     ds.list = picks.sort(byPos).concat(ds.added.filter(id => picks.indexOf(id) === -1 && (() => { const x = find(id); return x && match(x); })())); saveDay(ds); }
   // urgency rank, fixed when an exercise joins today so rows don't jump about as you log
   ds.rank = ds.rank || {}; let rk = false;
   ds.list.forEach(id => { if (ds.rank[id] === undefined) { const q = queue.indexOf(id); ds.rank[id] = q === -1 ? 999 : q; rk = true; } }); if (rk) saveDay(ds);
   // an exercise that doesn't belong to the current place (Home/Gym) drops out unless you've already logged it today
   const cur = ds.list.filter(id => E[id] && !E[id].hidden && ((() => { const x = find(id); return x && match(x); })() || W.tdy[id] > 0)).map((id,i) => [id,i]).sort((a,b) => phase(a[0]) - phase(b[0]) || firstIx(a[0]) - firstIx(b[0]) || ds.rank[a[0]] - ds.rank[b[0]] || a[1] - b[1]).map(z => z[0]);
+  DAILY.forEach(id => { if ((ds.daily || {})[id]) return; ds.daily = Object.assign({}, ds.daily, {[id]: 1});
+    if (cur.indexOf(id) === -1) { const x = find(id); if (x && match(x) && x.left > 0 && !(W.tdy[id] > 0)) { ds.list.push(id); cur.push(id); } } saveDay(ds); });
   LINKED.forEach(pair => { const k = pair.join('+'); if ((ds.linked || {})[k]) return; const inL = pair.filter(id => cur.indexOf(id) !== -1); if (!inL.length) return;
     ds.linked = Object.assign({}, ds.linked, {[k]: 1});
     pair.forEach(id => { if (cur.indexOf(id) !== -1) return; const x = find(id); if (x && match(x) && x.left > 0 && !(W.tdy[id] > 0)) { ds.list.push(id); cur.push(id); } });
